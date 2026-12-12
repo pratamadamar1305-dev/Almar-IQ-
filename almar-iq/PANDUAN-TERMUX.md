@@ -258,7 +258,9 @@ chmod +x ~/.termux/boot/almar.sh
 
 | Gejala | Sebab & solusi |
 |---|---|
+| **`CANNOT LINK EXECUTABLE "curl": cannot locate symbol "SSL_set_quic_tls_early_data_enabled"`** | **lihat bagian 8b di bawah — ini error paling sering** |
 | `pkg: command not found` | lu pakai Termux Play Store → pasang dari F-Droid |
+| `dpkg was interrupted` | jalankan `dpkg --configure -a` dulu |
 | `pkg install` gagal terus | `pkg update -y` dulu, atau ganti mirror: `termux-change-repo` |
 | `node: command not found` | `pkg install nodejs-lts` |
 | `npm install` macet / `ETIMEDOUT` | internet lemah → `npm install --no-audit --no-fund --fetch-timeout=120000` |
@@ -269,6 +271,87 @@ chmod +x ~/.termux/boot/almar.sh
 | chat error `401` | key salah → `npm run setup` |
 | `Connection error` di `npm run check` | internet mati, atau DNS bermasalah |
 | server mati sendiri | Android membekukan Termux → lihat bagian 7 |
+
+---
+
+## 8b. `cannot locate symbol "SSL_set_quic_tls_early_data_enabled"`
+
+Ini **error paling umum di Termux**, dan sama sekali bukan masalah ALMAR IQ.
+
+**Penyebabnya:** Termux itu *rolling release* — semua paket harus naik versi
+bersamaan. Kalau `libcurl` sudah diperbarui tapi `libopenssl` masih lama,
+`curl` ketinggalan simbol dan langsung mati. Ini disebut **partial upgrade**,
+dan Termux **tidak mendukungnya**.
+
+Yang bikin repot: `pkg` sendiri memakai `curl`, jadi begitu `curl` rusak,
+`pkg update` dan `pkg install` ikut mati — padahal itu yang seharusnya
+memperbaiki. Makanya harus lewat `apt`, yang memakai GnuTLS (bukan libcurl).
+
+### Perbaikan (satu kali, butuh internet)
+
+```bash
+apt update
+apt full-upgrade -y
+curl --version
+```
+
+Kalau muncul pertanyaan config `(Y/I/N/O/D/Z)`, **tekan Enter** saja.
+
+### Kalau `apt` bilang dpkg terputus
+
+```bash
+dpkg --configure -a
+apt update && apt full-upgrade -y
+```
+
+### Kalau `apt update` gagal soal mirror
+
+```bash
+termux-change-repo
+```
+
+Pilih **Mirror group → All**, lalu `apt update` lagi.
+Alternatif tanpa menu:
+
+```bash
+echo "deb https://packages.termux.dev/apt/termux-main stable main" > "$PREFIX/etc/apt/sources.list"
+apt update && apt full-upgrade -y
+```
+
+### Kalau masih rusak
+
+```bash
+apt install --reinstall openssl libcurl
+```
+
+Atau kalau `apt` juga ikut bermasalah, pasang manual dari paket `.deb`:
+
+```bash
+cd /tmp
+apt download openssl
+apt install --reinstall ./openssl_*_aarch64.deb
+```
+
+### Jalur pintas: pakai `wget`
+
+`wget` **tidak** memakai `libcurl`, jadi tetap hidup walau `curl` mati.
+Untuk mengunduh installer:
+
+```bash
+pkg install -y wget
+wget -qO i.sh https://raw.githubusercontent.com/pratamadamar1305-dev/Almar-IQ-/arena/56ee0aef-almar-iq/install-termux.sh
+bash i.sh
+```
+
+> **Aturan emas Termux:** jangan pernah memasang satu paket tanpa
+> `apt full-upgrade` dulu. Itulah yang memicu error ini.
+>
+> Installer ALMAR IQ (`install-termux.sh`) sekarang **mendeteksi sendiri**
+> kondisi ini: kalau `curl` rusak, dia menjalankan `dpkg --configure -a`,
+> `apt update`, `apt full-upgrade`, lalu pindah ke `wget` kalau perlu —
+> jadi lu tetap bisa lanjut.
+
+---
 
 ### Cek cepat semuanya sehat
 

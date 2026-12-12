@@ -40,6 +40,100 @@ warn()  { printf "  %s!%s %s\n" "$WARN" "$N" "$1"; }
 info()  { printf "  %s%s%s\n" "$DIM" "$1" "$N"; }
 judul() { printf "\n%s%s%s\n" "$H" "$1" "$N"; }
 
+# ---------------------------------------------------------------------------
+#  Deteksi & perbaikan Termux "setengah upgrade"
+#  Gejala: CANNOT LINK EXECUTABLE "curl": cannot locate symbol "SSL_set_..."
+#  Sebab : libcurl baru + libopenssl lama (partial upgrade) — Termux tidak
+#          mendukung partial upgrade. `pkg` sendiri butuh curl, jadi malah macet.
+#  Obat  : apt (pakai GnuTLS, tidak butuh curl) + full-upgrade.
+# ---------------------------------------------------------------------------
+curl_rusak() {
+  command -v curl >/dev/null 2>&1 || { echo "tidak-ada"; return 0; }
+  curl --version >/dev/null 2>&1 && return 1 || return 0
+}
+
+ada_apt() { command -v apt-get >/dev/null 2>&1 || command -v apt >/dev/null 2>&1; }
+
+aptget() {
+  if command -v apt-get >/dev/null 2>&1; then
+    apt-get -y -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold "$@"
+  else
+    apt -y "$@"
+  fi
+}
+
+perbaiki_termux() {
+  judul "[!] Termux setengah ter-update — memperbaiki otomatis"
+  info "Ini bukan masalah ALMAR IQ. libcurl sudah baru, libopenssl masih lama."
+  printf "\n"
+
+  # a. selesaikan dpkg yang terputus
+  if dpkg --audit 2>/dev/null | grep -qi "interrupted\|not.*configured"; then
+    info "dpkg terputus sebelumnya — menjalankan dpkg --configure -a"
+    dpkg --configure -a >/tmp/almar-fix.log 2>&1 || true
+  fi
+
+  # b. segarkan indeks (apt pakai GnuTLS, tidak tersandung libcurl)
+  info "apt update …"
+  if ! aptget update >>/tmp/almar-fix.log 2>&1; then
+    warn "apt update gagal — mirror mungkin bermasalah"
+    if command -v termux-change-repo >/dev/null 2>&1; then
+      info "Mencoba mirror resmi Termux langsung…"
+      echo "deb https://packages.termux.dev/apt/termux-main stable main" > "$PREFIX/etc/apt/sources.list"
+      aptget update >>/tmp/almar-fix.log 2>&1 || true
+    fi
+  fi
+
+  # c. full upgrade — inilah yang menyelesaikan masalah
+  info "apt full-upgrade (bisa 3-8 menit, jangan ditutup) …"
+  if aptget full-upgrade >>/tmp/almar-fix.log 2>&1; then
+    ok "full-upgrade selesai"
+  else
+    warn "full-upgrade ada peringatan — cek apakah curl sudah hidup"
+  fi
+
+  # d. verifikasi
+  if curl_rusak; then
+    warn "curl masih bermasalah. Coba paksa pasang ulang OpenSSL + libcurl…"
+    aptget install --reinstall openssl libcurl >>/tmp/almar-fix.log 2>&1 || true
+  fi
+
+  if curl_rusak; then
+    err "curl belum bisa dipakai."
+    info "Pakai unduhan lewat wget (wget tidak memakai libcurl) — installer lanjut."
+    info "Kalau masih gagal total, log ada di /tmp/almar-fix.log"
+  else
+    ok "curl hidup lagi: $(curl --version 2>/dev/null | head -1)"
+  fi
+  printf "\n"
+}
+
+# Unduh URL → file, mencoba curl lalu wget.
+unduh() {
+  local url="$1" keluar="$2"
+  if ! curl_rusak; then
+    curl -fsSL --retry 3 --connect-timeout 20 -o "$keluar" "$url" && return 0
+  fi
+  if command -v wget >/dev/null 2>&1; then
+    wget -q --tries=3 --timeout=20 -O "$keluar" "$url" && return 0
+  fi
+  # upaya terakhir: node (sudah ada kalau Node terpasang)
+  if command -v node >/dev/null 2>&1; then
+    node -e '
+      const u=process.argv[1], f=process.argv[2];
+      const https=require("https"), fs=require("fs");
+      const get=(x,n=0)=>{ if(n>3) process.exit(1);
+        https.get(x,r=>{
+          if(r.statusCode>=300&&r.statusCode<400&&r.headers.location) return get(r.headers.location,n+1);
+          if(r.statusCode!==200) process.exit(1);
+          const w=fs.createWriteStream(f); r.pipe(w); w.on("finish",()=>process.exit(0));
+        }).on("error",()=>process.exit(1)); };
+      get(u);
+    ' "$url" "$keluar" && return 0
+  fi
+  return 1
+}
+
 # ---- argumen ----
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -76,10 +170,31 @@ fi
 # ============================================================================
 judul "[2/6] Memasang paket yang dibutuhkan"
 
+# Periksa dulu: kalau curl rusak, `pkg` ikut rusak (pkg memanggil curl).
+sudo_ok=1
+if curl_rusak; then
+  if [ "$(curl_rusak && echo rusak)" = "rusak" ] && command -v apt-get >/dev/null 2>&1; then
+    perbaiki_termux
+  else
+    warn "curl tidak bisa dipakai dan apt tidak ada."
+    info "Pasang Termux ulang dari F-Droid, lalu jalankan skrip ini lagi."
+  fi
+fi
+
+# pastikan wget tersedia sebagai jalur cadangan unduhan (tidak butuh libcurl)
+if ! command -v wget >/dev/null 2>&1 && ada_apt; then
+  aptget install wget >/tmp/almar-fix.log 2>&1 || true
+fi
+
 if command -v pkg >/dev/null 2>&1; then
-  info "Menjalankan pkg update (bisa 1-2 menit)…"
-  if ! pkg update -y >/tmp/almar-pkg.log 2>&1; then
-    warn "pkg update ada peringatan — lanjut saja"
+  if curl_rusak; then
+    info "pkg butuh curl — memakai apt langsung"
+    aptget update >/tmp/almar-pkg.log 2>&1 || warn "apt update ada peringatan — lanjut saja"
+  else
+    info "Menjalankan pkg update (bisa 1-2 menit)…"
+    if ! pkg update -y >/tmp/almar-pkg.log 2>&1; then
+      warn "pkg update ada peringatan — lanjut saja"
+    fi
   fi
 
   PERLU=""
@@ -93,8 +208,13 @@ if command -v pkg >/dev/null 2>&1; then
     # shellcheck disable=SC2086
     if pkg install -y $PERLU >>/tmp/almar-pkg.log 2>&1; then
       ok "Paket terpasang:$PERLU"
+    # shellcheck disable=SC2086
+    elif ada_apt && aptget install $PERLU >>/tmp/almar-pkg.log 2>&1; then
+      ok "Paket terpasang lewat apt:$PERLU"
     else
       err "Gagal memasang paket. Coba manual:  pkg install $PERLU"
+      info "Kalau muncul error library/openssl, jalankan dulu:"
+      info "  apt update && apt full-upgrade -y"
       info "Log: /tmp/almar-pkg.log"
       exit 1
     fi
@@ -163,7 +283,7 @@ else
     for BR in "$BRANCH_UTAMA" "$BRANCH_CADANGAN"; do
       info "Cara B: unduh tar.gz (branch $BR…)"
       URL="https://codeload.github.com/$REPO/tar.gz/refs/heads/$BR"
-      if curl -fsSL --retry 3 --connect-timeout 20 -o /tmp/almar-src.tar.gz "$URL"; then
+      if unduh "$URL" /tmp/almar-src.tar.gz; then
         rm -rf "$TUJUAN"
         mkdir -p "$TUJUAN"
         if tar xzf /tmp/almar-src.tar.gz -C "$TUJUAN" --strip-components=1; then
@@ -181,7 +301,7 @@ else
     for BR in "$BRANCH_UTAMA" "$BRANCH_CADANGAN"; do
       info "Cara C: unduh zip (branch $BR…)"
       URL="https://codeload.github.com/$REPO/zip/refs/heads/$BR"
-      if curl -fsSL --retry 3 --connect-timeout 20 -o /tmp/almar-src.zip "$URL"; then
+      if unduh "$URL" /tmp/almar-src.zip; then
         if command -v unzip >/dev/null 2>&1 || pkg install -y unzip >/dev/null 2>&1; then
           rm -rf "$TUJUAN"; mkdir -p "$TUJUAN"
           unzip -q /tmp/almar-src.zip -d /tmp/almar-unz &&
@@ -198,7 +318,7 @@ else
   if [ "$BERHASIL" -eq 0 ]; then
     err "Semua cara gagal mengambil kode."
     info "Kemungkinan penyebab:"
-    info "  · tidak ada internet  → cek:  curl -I https://github.com"
+    info "  · tidak ada internet  → cek:  wget -qO- https://github.com >/dev/null && echo ok"
     info "  · repo private        → pakai token GitHub"
     info "  · kuota habis         → coba lagi nanti"
     exit 1
@@ -281,6 +401,10 @@ printf "    · Supaya tetap hidup: pasang Termux:Boot, atau pakai  tmux\n"
 printf "    · Hemat baterai: Android bisa membekukan Termux di background\n"
 printf "    · Android mematikan proses saat layar mati — aktifkan 'Battery: Unrestricted'\n"
 printf "    · File .env HANYA di HP ini, izin 600, sudah di-gitignore\n"
+printf "\n"
+printf "  %sKalau curl rusak lagi (cannot locate symbol SSL_…)%s\n" "$H" "$N"
+printf "    apt update && apt full-upgrade -y\n"
+printf "    (kalau dpkg terputus:  dpkg --configure -a  dulu)\n"
 printf "\n"
 
 if [ -t 0 ] && [ -t 1 ]; then
