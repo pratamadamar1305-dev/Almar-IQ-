@@ -3,1027 +3,1142 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#070a14">
-<title>ALMAR IQ — Verified AI</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%237c5cff'/%3E%3Cstop offset='1' stop-color='%2322d3ee'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Cpath d='M20 46 L32 18 L44 46' stroke='white' stroke-width='6' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0c0c0d">
+<title>ALMAR IQ</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230c0c0d'/%3E%3Cpath d='M9 23 L16 9 L23 23' stroke='%23e9a55a' stroke-width='2.4' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <style>
-/* ============================================================
-   TOKEN DESAIN
-   ============================================================ */
+/* ════════════════════════════════════════════════════════════
+   ALMAR IQ — token
+   Palet: netral hangat + satu aksen amber. Tanpa gradient dekoratif.
+   ════════════════════════════════════════════════════════════ */
 :root{
-  --bg:#070a14;
-  --bg-2:#0b1020;
-  --panel:rgba(17,22,40,.72);
-  --panel-solid:#111629;
-  --panel-2:rgba(23,29,50,.78);
-  --line:rgba(255,255,255,.08);
-  --line-2:rgba(255,255,255,.14);
-  --txt:#e9ecf8;
-  --txt-2:#a3adc9;
-  --txt-3:#6c7797;
-  --violet:#7c5cff;
-  --indigo:#5b8cff;
-  --cyan:#22d3ee;
-  --green:#37e39a;
-  --amber:#ffc857;
-  --red:#ff6b81;
-  --grad:linear-gradient(135deg,var(--violet),var(--indigo) 55%,var(--cyan));
-  --r-sm:10px; --r:14px; --r-lg:20px; --r-xl:26px;
-  --sh:0 10px 40px -12px rgba(0,0,0,.75);
-  --sh-glow:0 0 0 1px rgba(124,92,255,.35),0 12px 40px -10px rgba(124,92,255,.45);
-  --font:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,"Helvetica Neue",Arial,sans-serif;
-  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --bg:#0c0c0d;
+  --bg-rail:#0f0f10;
+  --surface:#131315;
+  --surface-2:#191a1c;
+  --line:#26272a;
+  --line-soft:#1d1e20;
+  --ink:#ecebe7;
+  --ink-2:#a3a29d;
+  --ink-3:#6f6f6a;
+  --accent:#e9a55a;
+  --accent-dim:#3a2a19;
+  --ok:#7fbf8a;
+  --warn:#e0b95a;
+  --err:#e07a7a;
+
+  --serif:ui-serif,Georgia,"Times New Roman",serif;
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;
+  --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace;
+
+  --r:8px; --r-sm:6px;
+  --rail:272px;
   --safe-b:env(safe-area-inset-bottom,0px);
 }
+@media (prefers-color-scheme:light){
+  :root:not([data-theme="dark"]){
+    --bg:#faf9f6; --bg-rail:#f2f1ec; --surface:#ffffff; --surface-2:#f5f4ef;
+    --line:#e0ded7; --line-soft:#ebe9e3;
+    --ink:#1a1a18; --ink-2:#5e5d58; --ink-3:#8c8b85;
+    --accent:#b8632a; --accent-dim:#f6ece2;
+    --ok:#3f7f4d; --warn:#8a6a1f; --err:#a34a4a;
+  }
+}
+[data-theme="light"]{
+  --bg:#faf9f6; --bg-rail:#f2f1ec; --surface:#ffffff; --surface-2:#f5f4ef;
+  --line:#e0ded7; --line-soft:#ebe9e3;
+  --ink:#1a1a18; --ink-2:#5e5d58; --ink-3:#8c8b85;
+  --accent:#b8632a; --accent-dim:#f6ece2;
+  --ok:#3f7f4d; --warn:#8a6a1f; --err:#a34a4a;
+}
+
 *,*::before,*::after{box-sizing:border-box}
-html,body{height:100%}
+html{ -webkit-text-size-adjust:100%; }
 body{
-  margin:0; background:var(--bg); color:var(--txt);
-  font:15px/1.6 var(--font);
-  -webkit-font-smoothing:antialiased;
+  margin:0; background:var(--bg); color:var(--ink);
+  font:15px/1.65 var(--sans);
+  -webkit-font-smoothing:antialiased; text-rendering:optimizeLegibility;
   overflow:hidden;
 }
-/* latar: dua cahaya lembut + grid tipis */
-body::before{
-  content:""; position:fixed; inset:0; z-index:0; pointer-events:none;
-  background:
-    radial-gradient(60vw 40vw at 15% -10%,rgba(124,92,255,.22),transparent 70%),
-    radial-gradient(55vw 40vw at 90% 0%,rgba(34,211,238,.14),transparent 70%),
-    radial-gradient(50vw 40vw at 50% 110%,rgba(91,140,255,.14),transparent 70%);
-}
-body::after{
-  content:""; position:fixed; inset:0; z-index:0; pointer-events:none; opacity:.35;
-  background-image:linear-gradient(rgba(255,255,255,.03) 1px,transparent 1px),
-                   linear-gradient(90deg,rgba(255,255,255,.03) 1px,transparent 1px);
-  background-size:52px 52px;
-  mask-image:radial-gradient(circle at 50% 0%,#000 30%,transparent 78%);
-}
-body.light{
-  --bg:#eef1f9; --bg-2:#f7f8fd;
-  --panel:rgba(255,255,255,.78); --panel-solid:#fff; --panel-2:rgba(255,255,255,.9);
-  --line:rgba(16,24,48,.09); --line-2:rgba(16,24,48,.16);
-  --txt:#131a2e; --txt-2:#4b5573; --txt-3:#7b86a4;
-  --sh:0 10px 34px -14px rgba(20,30,60,.28);
-}
-body.light::before{opacity:.55}
-body.light::after{opacity:.5}
+::selection{background:var(--accent);color:#0c0c0d}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:3px}
 
-/* ============================================================
-   TATA LETAK
-   ============================================================ */
-.app{
-  position:relative; z-index:1; height:100dvh; height:100vh;
-  display:grid; grid-template-columns:264px 1fr;
-  max-width:1500px; margin:0 auto;
+/* ════════════════════ kerangka ════════════════════ */
+.shell{
+  display:grid;grid-template-columns:var(--rail) 1fr;
+  height:100vh;height:100dvh;max-width:1560px;margin:0 auto;
 }
-.app.tanpa-sidebar{grid-template-columns:1fr}
 
-/* ---------- SIDEBAR ---------- */
-aside{
-  display:flex; flex-direction:column; gap:14px;
-  padding:18px 14px; border-right:1px solid var(--line);
-  background:linear-gradient(180deg,rgba(10,14,28,.55),rgba(10,14,28,.2));
-  backdrop-filter:blur(14px);
-  overflow:hidden;
+/* ════════════════════ rail kiri ════════════════════ */
+.rail{
+  display:flex;flex-direction:column;min-height:0;
+  background:var(--bg-rail);border-right:1px solid var(--line);
 }
-body.light aside{background:linear-gradient(180deg,rgba(255,255,255,.6),rgba(255,255,255,.25))}
-
-.brand{display:flex;align-items:center;gap:11px;padding:2px 4px 4px}
-.brand .mark{
-  width:38px;height:38px;border-radius:11px;background:var(--grad);
-  display:grid;place-items:center;flex:0 0 38px;
-  box-shadow:0 8px 22px -8px rgba(124,92,255,.9);
+.brand{
+  display:flex;align-items:baseline;gap:9px;
+  padding:20px 20px 16px;border-bottom:1px solid var(--line-soft);
 }
-.brand .mark svg{width:21px;height:21px}
-.brand h1{font-size:16.5px;margin:0;letter-spacing:.2px;line-height:1.15}
-.brand p{margin:2px 0 0;font-size:11px;color:var(--txt-3);letter-spacing:.14em;text-transform:uppercase}
+.brand .glyph{width:20px;height:20px;flex:0 0 20px;align-self:center}
+.brand b{
+  font:600 15px/1 var(--serif);letter-spacing:.02em;
+}
+.brand span{
+  font:11px/1 var(--mono);color:var(--ink-3);letter-spacing:.1em;text-transform:uppercase;
+}
 
-.navbtn{
+.rail-scroll{flex:1;min-height:0;overflow-y:auto;padding:14px 12px 8px}
+.rail-scroll::-webkit-scrollbar{width:8px}
+.rail-scroll::-webkit-scrollbar-thumb{background:var(--line);border-radius:8px}
+
+.rail-action{
+  display:flex;align-items:center;gap:9px;width:100%;
+  padding:9px 11px;margin-bottom:6px;
+  background:var(--surface);border:1px solid var(--line);border-radius:var(--r-sm);
+  font-size:13.5px;font-weight:550;cursor:pointer;transition:background .14s,border-color .14s;
+}
+.rail-action:hover{background:var(--surface-2);border-color:var(--ink-3)}
+.rail-action svg{width:15px;height:15px;flex:0 0 15px;stroke:var(--ink-2)}
+
+.sec{
+  font:10.5px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;
+  color:var(--ink-3);padding:18px 11px 8px;
+  display:flex;align-items:center;gap:8px;
+}
+.sec::after{content:"";flex:1;height:1px;background:var(--line-soft)}
+
+.pos{display:flex;flex-direction:column;gap:1px}
+.pos button{
   display:flex;align-items:center;gap:10px;width:100%;
-  padding:10px 12px;border-radius:var(--r-sm);
-  background:transparent;border:1px solid transparent;color:var(--txt-2);
-  font:inherit;font-size:13.5px;font-weight:600;cursor:pointer;
-  text-align:left;transition:.16s;
+  padding:6px 11px;border:0;border-radius:var(--r-sm);
+  background:transparent;color:var(--ink-2);
+  font-size:13px;text-align:left;cursor:pointer;
+  transition:background .12s,color .12s;
 }
-.navbtn svg{width:16px;height:16px;flex:0 0 16px;opacity:.85}
-.navbtn:hover{background:var(--panel-2);color:var(--txt)}
-.navbtn[aria-current="page"]{
-  background:linear-gradient(135deg,rgba(124,92,255,.22),rgba(34,211,238,.12));
-  border-color:rgba(124,92,255,.4);color:var(--txt);
+.pos button:hover{background:var(--surface-2);color:var(--ink)}
+.pos button[aria-pressed="true"]{background:var(--accent-dim);color:var(--ink)}
+.pos .idx{
+  font:10.5px/1 var(--mono);color:var(--ink-3);width:18px;flex:0 0 18px;
+  font-variant-numeric:tabular-nums;
 }
-.navbtn .badge{margin-left:auto;font-size:10.5px;font-weight:700;color:var(--txt-3);
-  background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:999px;padding:1px 7px}
+.pos button[aria-pressed="true"] .idx{color:var(--accent)}
+.pos .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
-.side-sec{font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--txt-3);
-  padding:8px 6px 0;font-weight:700}
+.rail-foot{border-top:1px solid var(--line-soft);padding:12px 14px 14px}
+.stat{display:flex;align-items:center;gap:8px;font:11.5px/1.5 var(--mono);color:var(--ink-2)}
+.stat .dot{width:6px;height:6px;border-radius:50%;background:var(--ink-3);flex:0 0 6px}
+.stat .dot.ok{background:var(--ok)}
+.stat .dot.warn{background:var(--warn)}
+.stat .dot.err{background:var(--err)}
+.stat small{display:block;font-size:10.5px;color:var(--ink-3);margin-top:2px;line-height:1.4}
 
-.poslist{display:flex;flex-direction:column;gap:2px;overflow-y:auto;flex:1;margin:0 -4px;padding:0 4px}
-.poslist::-webkit-scrollbar{width:6px}
-.poslist::-webkit-scrollbar-thumb{background:var(--line-2);border-radius:9px}
-.posbtn{
-  display:flex;align-items:center;gap:9px;width:100%;padding:7px 9px;border-radius:9px;
-  background:transparent;border:none;color:var(--txt-2);font:inherit;font-size:12.8px;
-  cursor:pointer;text-align:left;transition:.14s;
-}
-.posbtn:hover{background:var(--panel-2);color:var(--txt)}
-.posbtn[aria-pressed="true"]{background:rgba(124,92,255,.18);color:var(--txt);
-  box-shadow:inset 0 0 0 1px rgba(124,92,255,.4)}
-.posbtn .em{width:18px;text-align:center;flex:0 0 18px;font-size:13px}
-.posbtn .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* ════════════════════ kolom utama ════════════════════ */
+.main{display:flex;flex-direction:column;min-width:0;min-height:0;position:relative}
 
-.kartu-status{
-  border:1px solid var(--line);border-radius:var(--r);padding:11px 12px;
-  background:var(--panel);font-size:11.8px;color:var(--txt-2);
-}
-.kartu-status .baris{display:flex;align-items:center;gap:7px;margin-bottom:5px}
-.kartu-status .baris:last-child{margin-bottom:0}
-.dot{width:7px;height:7px;border-radius:50%;flex:0 0 7px;background:var(--txt-3)}
-.dot.ok{background:var(--green);box-shadow:0 0 0 3px rgba(55,227,154,.16)}
-.dot.warn{background:var(--amber);box-shadow:0 0 0 3px rgba(255,200,87,.16)}
-.dot.bad{background:var(--red);box-shadow:0 0 0 3px rgba(255,107,129,.16)}
-.kartu-status b{color:var(--txt);font-weight:600}
-
-/* ---------- AREA UTAMA ---------- */
-main{display:flex;flex-direction:column;min-width:0;position:relative;height:100%}
-
-.topbar{
+.bar{
   display:flex;align-items:center;gap:10px;
-  padding:12px 18px;border-bottom:1px solid var(--line);
-  background:rgba(9,13,26,.5);backdrop-filter:blur(14px);
-  flex:0 0 auto;
+  padding:0 20px;height:56px;flex:0 0 56px;
+  border-bottom:1px solid var(--line);
+  background:var(--bg);
 }
-body.light .topbar{background:rgba(255,255,255,.6)}
-.iconbtn{
-  width:36px;height:36px;border-radius:11px;display:grid;place-items:center;flex:0 0 36px;
-  background:var(--panel);border:1px solid var(--line);color:var(--txt-2);cursor:pointer;transition:.15s;
+.bar .title{min-width:0;flex:1}
+.bar .title b{
+  display:block;font:600 14px/1.3 var(--sans);
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
 }
-.iconbtn:hover{color:var(--txt);border-color:var(--line-2);background:var(--panel-2)}
-.iconbtn svg{width:17px;height:17px}
-.iconbtn.aktif{background:rgba(124,92,255,.2);border-color:rgba(124,92,255,.5);color:var(--txt)}
+.bar .title small{
+  display:block;font:10.5px/1.4 var(--mono);color:var(--ink-3);
+  letter-spacing:.04em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.ico{
+  display:grid;place-items:center;width:34px;height:34px;flex:0 0 34px;
+  background:transparent;border:1px solid transparent;border-radius:var(--r-sm);
+  color:var(--ink-2);cursor:pointer;transition:background .13s,color .13s,border-color .13s;
+}
+.ico:hover{background:var(--surface-2);color:var(--ink);border-color:var(--line)}
+.ico svg{width:17px;height:17px}
+.burger{display:none}
 
-.judul{min-width:0;flex:1}
-.judul h2{margin:0;font-size:14.5px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.judul .sub{font-size:11.5px;color:var(--txt-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tagline{
+  font:10.5px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;
+  color:var(--ink-3);border:1px solid var(--line);border-radius:999px;
+  padding:4px 9px;white-space:nowrap;
+}
+.tagline.aktif{color:var(--accent);border-color:var(--accent)}
 
-.chips{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
-.chip{
-  display:inline-flex;align-items:center;gap:5px;
-  border:1px solid var(--line);background:var(--panel);color:var(--txt-2);
-  border-radius:999px;padding:4px 10px;font-size:11.5px;font-weight:600;white-space:nowrap;
-}
-.chip.hijau{border-color:rgba(55,227,154,.4);color:var(--green);background:rgba(55,227,154,.1)}
-.chip.ungu{border-color:rgba(124,92,255,.42);color:#c3b5ff;background:rgba(124,92,255,.14)}
-body.light .chip.ungu{color:#5a3fd6}
-.chip.merah{border-color:rgba(255,107,129,.42);color:var(--red);background:rgba(255,107,129,.1)}
+/* ════════════════════ percakapan ════════════════════ */
+.scroller{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable}
+.scroller::-webkit-scrollbar{width:10px}
+.scroller::-webkit-scrollbar-thumb{background:var(--line);border-radius:8px;border:3px solid var(--bg)}
+.thread{max-width:748px;margin:0 auto;padding:30px 24px 10px;display:flex;flex-direction:column;gap:26px}
 
-/* ---------- AREA PESAN ---------- */
-#chatBox{
-  flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;
-  padding:22px 18px 8px;scroll-behavior:smooth;
-}
-#chatBox::-webkit-scrollbar{width:9px}
-#chatBox::-webkit-scrollbar-thumb{background:var(--line-2);border-radius:9px}
-.thread{max-width:820px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+.turn{display:grid;grid-template-columns:1fr;gap:8px;animation:rise .22s ease both}
+@keyframes rise{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
 
-.msg{display:flex;gap:11px;align-items:flex-start;animation:masuk .28s ease both}
-@keyframes masuk{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:none}}
-.msg.user{flex-direction:row-reverse}
-.avatar{
-  width:30px;height:30px;border-radius:10px;flex:0 0 30px;display:grid;place-items:center;
-  font-size:12px;font-weight:800;letter-spacing:.02em;
-  background:var(--panel-2);border:1px solid var(--line);color:var(--txt-2);
+/* label mono di atas tiap giliran */
+.turn .who{
+  display:flex;align-items:center;gap:9px;
+  font:10.5px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3);
 }
-.msg.ai .avatar{background:var(--grad);border:none;color:#fff;box-shadow:0 6px 16px -8px rgba(124,92,255,.9)}
-.bubble{
-  max-width:min(100%,660px);border-radius:var(--r);
-  padding:12px 15px;font-size:14.4px;line-height:1.68;
-  background:var(--panel);border:1px solid var(--line);box-shadow:var(--sh);
-  overflow-wrap:anywhere;
+.turn .who .rule{flex:1;height:1px;background:var(--line-soft)}
+.turn .who .meta{letter-spacing:.02em;text-transform:none;color:var(--ink-3)}
+.turn .who .meta b{color:var(--ink-2);font-weight:500}
+
+/* pesan pengguna: blok dengan garis aksen kiri, bukan gelembung */
+.turn.user .body{
+  border-left:2px solid var(--accent);
+  padding:2px 0 2px 14px;
+  font-size:14.5px;line-height:1.65;color:var(--ink);
+  white-space:pre-wrap;
 }
-.msg.user .bubble{background:linear-gradient(135deg,rgba(124,92,255,.3),rgba(91,140,255,.2));
-  border-color:rgba(124,92,255,.35)}
-.bubble p{margin:0 0 .72em}
-.bubble p:last-child{margin-bottom:0}
-.bubble h1,.bubble h2,.bubble h3{margin:1em 0 .45em;line-height:1.3}
-.bubble h1{font-size:1.2em} .bubble h2{font-size:1.11em} .bubble h3{font-size:1.03em}
-.bubble ul,.bubble ol{margin:.35em 0 .8em;padding-left:1.35em}
-.bubble li{margin:.22em 0}
-.bubble a{color:var(--cyan);text-decoration:none;border-bottom:1px solid rgba(34,211,238,.35)}
-.bubble a:hover{border-bottom-color:var(--cyan)}
-.bubble code{
-  font-family:var(--mono);font-size:.88em;background:rgba(124,92,255,.16);
-  border:1px solid rgba(124,92,255,.24);border-radius:5px;padding:.1em .38em;
+/* jawaban asisten: teks dokumen */
+.turn.ai .body{font-size:15px;line-height:1.72;color:var(--ink)}
+
+.body>*:first-child{margin-top:0}
+.body>*:last-child{margin-bottom:0}
+.body p{margin:0 0 .8em}
+.body h1,.body h2,.body h3{
+  font-family:var(--serif);font-weight:600;letter-spacing:-.01em;
+  margin:1.5em 0 .5em;line-height:1.25;
 }
-.bubble blockquote{margin:.6em 0;padding:.2em 0 .2em .9em;border-left:3px solid var(--line-2);color:var(--txt-2)}
-.bubble hr{border:none;border-top:1px solid var(--line);margin:1em 0}
-.bubble table{border-collapse:collapse;width:100%;font-size:.92em;margin:.6em 0;display:block;overflow-x:auto}
-.bubble th,.bubble td{border:1px solid var(--line);padding:6px 9px;text-align:left}
-.bubble th{background:rgba(255,255,255,.04);font-weight:650}
+.body h1{font-size:1.35em} .body h2{font-size:1.2em} .body h3{font-size:1.05em}
+.body ul,.body ol{margin:.4em 0 .9em;padding-left:1.3em}
+.body li{margin:.25em 0}
+.body li::marker{color:var(--ink-3)}
+.body a{color:var(--accent);text-decoration:none;border-bottom:1px solid color-mix(in srgb,var(--accent) 40%,transparent)}
+.body a:hover{border-bottom-color:var(--accent)}
+.body strong{font-weight:650}
+.body em{font-style:italic}
+.body hr{border:0;border-top:1px solid var(--line);margin:1.4em 0}
+.body blockquote{
+  margin:.9em 0;padding:.1em 0 .1em 16px;
+  border-left:2px solid var(--line);color:var(--ink-2);font-style:italic;
+}
+.body code{
+  font:0.875em/1.5 var(--mono);background:var(--surface-2);
+  border:1px solid var(--line-soft);border-radius:4px;padding:.1em .35em;
+}
+.body table{
+  border-collapse:collapse;width:100%;margin:1em 0;font-size:.9em;
+  display:block;overflow-x:auto;
+}
+.body th,.body td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
+.body th{background:var(--surface-2);font-weight:600;font-size:.95em}
 
 /* blok kode */
-.kode{position:relative;margin:.7em 0;border:1px solid var(--line);border-radius:11px;
-  overflow:hidden;background:rgba(4,7,16,.72)}
-body.light .kode{background:rgba(20,28,52,.94)}
-.kode header{display:flex;align-items:center;gap:8px;padding:6px 10px;
-  background:rgba(255,255,255,.045);border-bottom:1px solid var(--line)}
-.kode header span{font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--txt-3);font-weight:700}
-.kode header button{
-  margin-left:auto;background:transparent;border:1px solid var(--line);color:var(--txt-2);
-  border-radius:7px;padding:2px 9px;font:inherit;font-size:11px;font-weight:600;cursor:pointer;transition:.14s;
+.code{border:1px solid var(--line);border-radius:var(--r);overflow:hidden;margin:1em 0;background:var(--surface)}
+.code .head{
+  display:flex;align-items:center;gap:8px;
+  padding:6px 10px;background:var(--surface-2);border-bottom:1px solid var(--line);
 }
-.kode header button:hover{color:var(--txt);border-color:var(--line-2)}
-.kode pre{margin:0;padding:11px 13px;overflow-x:auto;font-family:var(--mono);font-size:12.8px;line-height:1.62}
-.bubble .kode{margin:.75em 0}
-.kode pre::-webkit-scrollbar{height:7px}
-.kode pre::-webkit-scrollbar-thumb{background:var(--line-2);border-radius:9px}
-
-.meta{
-  display:flex;flex-wrap:wrap;gap:5px 10px;margin-top:9px;padding-top:8px;
-  border-top:1px dashed var(--line);font-family:var(--mono);font-size:10.8px;color:var(--txt-3);
+.code .head span{font:10px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3)}
+.code .head button{
+  margin-left:auto;background:transparent;border:1px solid var(--line);
+  color:var(--ink-2);border-radius:4px;padding:2px 8px;
+  font:10px/1.6 var(--mono);cursor:pointer;transition:.13s;
 }
-.meta b{color:var(--txt-2);font-weight:600}
+.code .head button:hover{color:var(--ink);border-color:var(--ink-3)}
+.code pre{margin:0;padding:12px 14px;overflow-x:auto;font:12.5px/1.65 var(--mono);tab-size:2}
+.code pre::-webkit-scrollbar{height:8px}
+.code pre::-webkit-scrollbar-thumb{background:var(--line);border-radius:8px}
 
-/* mengetik */
-.typing{display:inline-flex;gap:4px;align-items:center;height:1.1em}
-.typing i{width:6px;height:6px;border-radius:50%;background:var(--txt-3);animation:pulse 1.25s infinite}
-.typing i:nth-child(2){animation-delay:.16s}
-.typing i:nth-child(3){animation-delay:.32s}
-@keyframes pulse{0%,60%,100%{opacity:.28;transform:translateY(0)}30%{opacity:1;transform:translateY(-3px)}}
-
-/* ---------- LAYAR AWAL ---------- */
-.awal{max-width:760px;margin:0 auto;padding:5vh 0 0;text-align:center}
-.awal .lambang{
-  width:62px;height:62px;border-radius:19px;margin:0 auto 16px;background:var(--grad);
-  display:grid;place-items:center;box-shadow:0 20px 50px -18px rgba(124,92,255,.95);
+/* aksi di bawah jawaban */
+.acts{display:flex;gap:4px;margin-top:10px;opacity:0;transition:opacity .15s}
+.turn:hover .acts,.turn:focus-within .acts{opacity:1}
+.acts button{
+  display:inline-flex;align-items:center;gap:5px;
+  background:transparent;border:1px solid transparent;border-radius:5px;
+  padding:3px 7px;font:10.5px/1.5 var(--mono);color:var(--ink-3);cursor:pointer;transition:.13s;
 }
-.awal .lambang svg{width:32px;height:32px}
-.awal h2{margin:0 0 7px;font-size:clamp(21px,4.4vw,29px);line-height:1.2;letter-spacing:-.4px}
-.awal h2 em{font-style:normal;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
-.awal p{margin:0 auto;max-width:48ch;color:var(--txt-2);font-size:13.6px}
-.saran{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:9px;margin-top:24px;text-align:left}
-.saran button{
-  display:flex;gap:10px;align-items:flex-start;padding:11px 13px;border-radius:12px;
-  background:var(--panel);border:1px solid var(--line);color:var(--txt-2);
-  font:inherit;font-size:12.9px;cursor:pointer;transition:.16s;text-align:left;line-height:1.45;
-}
-.saran button:hover{border-color:rgba(124,92,255,.45);background:var(--panel-2);transform:translateY(-1px)}
-.saran button .em{font-size:15px;line-height:1.25;flex:0 0 auto}
-.saran button b{display:block;color:var(--txt);font-size:12.9px;font-weight:650;margin-bottom:1px}
+.acts button:hover{color:var(--ink);border-color:var(--line);background:var(--surface-2)}
+.acts svg{width:11px;height:11px}
 
-/* ---------- KOMPOSER ---------- */
-.komposer{flex:0 0 auto;padding:10px 18px calc(14px + var(--safe-b));}
-.komposer .dalam{max-width:820px;margin:0 auto}
-.toolbar{display:flex;gap:6px;margin-bottom:7px;flex-wrap:wrap;align-items:center}
-.tgl{
+/* indikator proses */
+.working{display:inline-flex;align-items:center;gap:9px;font:11.5px/1 var(--mono);color:var(--ink-3)}
+.working .pulse{width:6px;height:6px;border-radius:50%;background:var(--accent);animation:blink 1.15s infinite}
+@keyframes blink{0%,100%{opacity:.25}50%{opacity:1}}
+
+/* ════════════════════ kondisi awal ════════════════════ */
+.blank{max-width:748px;margin:0 auto;padding:min(12vh,90px) 24px 20px}
+.blank h1{
+  font:400 clamp(26px,4.6vw,38px)/1.14 var(--serif);
+  letter-spacing:-.02em;margin:0 0 10px;
+}
+.blank h1 em{font-style:italic;color:var(--accent)}
+.blank p{color:var(--ink-2);font-size:14px;max-width:52ch;margin:0 0 26px}
+.starts{display:flex;flex-direction:column;border-top:1px solid var(--line-soft)}
+.starts button{
+  display:flex;align-items:center;gap:12px;
+  padding:12px 4px;border:0;border-bottom:1px solid var(--line-soft);
+  background:transparent;text-align:left;cursor:pointer;color:var(--ink-2);
+  font-size:13.5px;transition:color .13s,padding .13s,background .13s;
+}
+.starts button:hover{color:var(--ink);padding-left:10px;background:var(--surface-2)}
+.starts .k{
+  font:10px/1 var(--mono);color:var(--ink-3);
+  border:1px solid var(--line);border-radius:4px;padding:3px 5px;flex:0 0 auto;
+}
+.starts .t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.starts svg{width:13px;height:13px;flex:0 0 13px;stroke:var(--ink-3);transition:transform .13s,stroke .13s}
+.starts button:hover svg{stroke:var(--accent);transform:translateX(2px)}
+
+/* ════════════════════ komposer ════════════════════ */
+.composer{flex:0 0 auto;padding:10px 24px calc(16px + var(--safe-b));background:var(--bg)}
+.composer-in{max-width:748px;margin:0 auto}
+.field{
+  border:1px solid var(--line);border-radius:var(--r);
+  background:var(--surface);transition:border-color .15s;
+}
+.field:focus-within{border-color:var(--ink-3)}
+.aria{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.field textarea{
+  display:block;width:100%;resize:none;border:0;outline:0;background:transparent;
+  color:var(--ink);font:14.5px/1.6 var(--sans);
+  padding:12px 14px 4px;max-height:200px;overflow-y:auto;
+}
+.field textarea::placeholder{color:var(--ink-3)}
+.field-bar{
+  display:flex;align-items:center;gap:6px;
+  padding:6px 8px 8px 12px;flex-wrap:wrap;
+}
+.mode{
   display:inline-flex;align-items:center;gap:6px;
-  border:1px solid var(--line);background:var(--panel);color:var(--txt-3);
-  border-radius:999px;padding:4px 11px;font:inherit;font-size:11.6px;font-weight:650;
-  cursor:pointer;transition:.15s;white-space:nowrap;
+  background:transparent;border:1px solid var(--line);border-radius:999px;
+  padding:4px 10px;font:11px/1.5 var(--mono);letter-spacing:.03em;
+  color:var(--ink-3);cursor:pointer;transition:.13s;white-space:nowrap;
 }
-.tgl:hover{color:var(--txt-2);border-color:var(--line-2)}
-.tgl[aria-pressed="true"]{
-  background:linear-gradient(135deg,rgba(124,92,255,.32),rgba(34,211,238,.16));
-  border-color:rgba(124,92,255,.55);color:#fff;
+.mode:hover{color:var(--ink-2);border-color:var(--ink-3)}
+.mode[aria-pressed="true"]{color:var(--accent);border-color:var(--accent);background:var(--accent-dim)}
+.field-bar .spacer{flex:1}
+.send{
+  display:grid;place-items:center;width:34px;height:34px;flex:0 0 34px;
+  border:1px solid var(--accent);border-radius:var(--r-sm);
+  background:var(--accent);color:#0c0c0d;cursor:pointer;transition:.14s;
 }
-body.light .tgl[aria-pressed="true"]{color:#3b2a9e}
-.tgl .lampu{width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.5}
-.tgl[aria-pressed="true"] .lampu{opacity:1;box-shadow:0 0 8px currentColor}
-.toolbar .kanan{margin-left:auto;display:flex;gap:6px;align-items:center}
+.send:hover:not(:disabled){filter:brightness(1.08)}
+.send:disabled{opacity:.35;cursor:default}
+.send svg{width:16px;height:16px}
+.send.stop{background:var(--err);border-color:var(--err);color:#0c0c0d}
+.hint{
+  display:flex;align-items:center;gap:8px;margin-top:8px;
+  font:10.5px/1.5 var(--mono);color:var(--ink-3);
+}
+.hint .r{margin-left:auto;text-align:right}
 
-.kotak{
-  display:flex;align-items:flex-end;gap:9px;
-  background:var(--panel);border:1px solid var(--line-2);border-radius:var(--r-lg);
-  padding:9px 9px 9px 14px;box-shadow:var(--sh);
-  transition:border-color .18s,box-shadow .18s;
+/* ════════════════════ halaman model ════════════════════ */
+.page{flex:1;min-height:0;overflow-y:auto;padding:28px 24px 60px}
+.page::-webkit-scrollbar{width:10px}
+.page::-webkit-scrollbar-thumb{background:var(--line);border-radius:8px;border:3px solid var(--bg)}
+.page-in{max-width:900px;margin:0 auto}
+.page h1{font:400 26px/1.2 var(--serif);letter-spacing:-.01em;margin:0 0 6px}
+.page .lead{color:var(--ink-2);font-size:13.5px;margin:0 0 20px}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px}
+.search{
+  flex:1;min-width:200px;display:flex;align-items:center;gap:8px;
+  border:1px solid var(--line);border-radius:var(--r-sm);background:var(--surface);padding:0 10px;
 }
-.kotak:focus-within{border-color:rgba(124,92,255,.6);box-shadow:var(--sh-glow)}
-.kotak textarea{
-  flex:1;min-width:0;resize:none;border:none;outline:none;background:transparent;color:var(--txt);
-  font:inherit;font-size:14.6px;line-height:1.55;padding:6px 0;
-  height:calc(1.55em + 12px);max-height:170px;overflow-y:auto;
+.search svg{width:14px;height:14px;flex:0 0 14px;stroke:var(--ink-3)}
+.search input{
+  flex:1;min-width:0;border:0;outline:0;background:transparent;color:var(--ink);
+  font:13px/1 var(--sans);padding:9px 0;
 }
-.kotak textarea::placeholder{color:var(--txt-3)}
-.kirim{
-  width:40px;height:40px;flex:0 0 40px;border-radius:13px;border:none;cursor:pointer;
-  background:var(--grad);color:#fff;display:grid;place-items:center;
-  box-shadow:0 8px 22px -10px rgba(124,92,255,.95);transition:.16s;
+.search input::placeholder{color:var(--ink-3)}
+.btn{
+  display:inline-flex;align-items:center;gap:7px;
+  border:1px solid var(--line);background:var(--surface);border-radius:var(--r-sm);
+  padding:9px 13px;font-size:12.5px;font-weight:550;cursor:pointer;transition:.13s;
 }
-.kirim:hover:not(:disabled){transform:translateY(-1px) scale(1.03)}
-.kirim:disabled{opacity:.4;cursor:default;box-shadow:none}
-.kirim svg{width:18px;height:18px}
-.kirim.stop{background:linear-gradient(135deg,var(--red),#c0455c)}
+.btn:hover{border-color:var(--ink-3);background:var(--surface-2)}
+.btn svg{width:13px;height:13px;stroke:var(--ink-2)}
+.btn:disabled{opacity:.5;cursor:default}
 
-.bawah-kotak{display:flex;gap:8px;align-items:center;margin-top:7px;font-size:11px;color:var(--txt-3)}
-.bawah-kotak .kanan{margin-left:auto}
+.blok{border-top:1px solid var(--line);padding:16px 0 6px}
+.blok-h{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.blok-h .n{font:10.5px/1 var(--mono);color:var(--accent);letter-spacing:.06em}
+.blok-h b{font-size:14px;font-weight:600}
+.blok-h .al{flex:1;min-width:0;font-size:11.5px;color:var(--ink-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.blok-h .c{font:10.5px/1 var(--mono);color:var(--ink-3)}
 
-/* ---------- PANEL MODEL / LINEUP ---------- */
-.panel-page{flex:1;min-height:0;overflow-y:auto;padding:20px 18px 40px}
-.panel-page::-webkit-scrollbar{width:9px}
-.panel-page::-webkit-scrollbar-thumb{background:var(--line-2);border-radius:9px}
-.panel-dalam{max-width:960px;margin:0 auto}
-.panel-dalam h2{margin:0 0 4px;font-size:19px}
-.panel-dalam .ket{margin:0 0 18px;color:var(--txt-2);font-size:13px}
-
-.kisi{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:12px}
-.kartu{
-  background:var(--panel);border:1px solid var(--line);border-radius:var(--r);
-  padding:13px 14px;box-shadow:var(--sh);
+.rows{display:flex;flex-direction:column}
+.row{
+  display:flex;align-items:center;gap:10px;
+  padding:7px 8px;border-radius:5px;cursor:pointer;
+  font:12px/1.5 var(--mono);color:var(--ink-2);transition:background .12s;
 }
-.kartu .kepala{display:flex;align-items:center;gap:8px;margin-bottom:3px}
-.kartu .kepala .em{font-size:15px}
-.kartu .kepala b{font-size:13.4px;flex:1}
-.kartu .kepala .n{font-size:10.5px;color:var(--txt-3);font-family:var(--mono)}
-.kartu .alasan{margin:0 0 9px;font-size:11.8px;color:var(--txt-3);line-height:1.45}
-.daftar-model{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:3px}
-.daftar-model li{
-  display:flex;align-items:center;gap:7px;padding:5px 8px;border-radius:8px;
-  background:rgba(255,255,255,.03);font-family:var(--mono);font-size:11.4px;
-  border:1px solid transparent;
-}
-.daftar-model li.utama{background:rgba(124,92,255,.14);border-color:rgba(124,92,255,.3)}
-.daftar-model li.hilang{opacity:.5}
-.daftar-model li.hilang .nm{text-decoration:line-through}
-.daftar-model .rk{width:16px;flex:0 0 16px;text-align:center;color:var(--txt-3);font-size:10px}
-.daftar-model .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.tag{font-size:9.5px;padding:0 5px;border-radius:4px;font-weight:700;letter-spacing:.02em;flex:0 0 auto}
-.tag.g{background:rgba(55,227,154,.15);color:var(--green);border:1px solid rgba(55,227,154,.3)}
-.tag.x{background:rgba(255,107,129,.13);color:var(--red);border:1px solid rgba(255,107,129,.3)}
+.row:hover{background:var(--surface-2);color:var(--ink)}
+.row .s{width:16px;flex:0 0 16px;color:var(--ink-3);font-size:10.5px}
+.row .id{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .b{font:9.5px/1.6 var(--mono);letter-spacing:.04em;padding:0 5px;border-radius:3px;border:1px solid;flex:0 0 auto}
+.b.free{color:var(--ok);border-color:color-mix(in srgb,var(--ok) 40%,transparent)}
+.b.miss{color:var(--err);border-color:color-mix(in srgb,var(--err) 40%,transparent)}
+.b.cool{color:var(--warn);border-color:color-mix(in srgb,var(--warn) 40%,transparent)}
+.row.taken{cursor:default;opacity:.55}
+.none{font:11.5px/1.6 var(--mono);color:var(--ink-3);padding:6px 8px}
 
-/* ---------- RESPONSIF ---------- */
-.pembungkus-sidebar{display:contents}
-.hamburger{display:none}
+/* ════════════════════ toast ════════════════════ */
+.toast{
+  position:fixed;left:50%;bottom:26px;transform:translate(-50%,10px);
+  background:var(--ink);color:var(--bg);border-radius:var(--r-sm);
+  padding:8px 14px;font:11.5px/1.5 var(--mono);
+  opacity:0;pointer-events:none;transition:.2s;z-index:80;
+}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+
+/* ════════════════════ responsif ════════════════════ */
 .scrim{display:none}
-
-@media (max-width:900px){
-  .app{grid-template-columns:1fr}
-  .pembungkus-sidebar{
-    display:block;position:fixed;inset:0 auto 0 0;width:272px;z-index:60;
-    transform:translateX(-104%);transition:transform .26s cubic-bezier(.4,0,.2,1);
+@media (max-width:860px){
+  .shell{grid-template-columns:1fr}
+  .rail{
+    position:fixed;inset:0 auto 0 0;width:284px;z-index:60;
+    transform:translateX(-101%);transition:transform .25s cubic-bezier(.4,0,.2,1);
+    border-right:1px solid var(--line);
   }
-  .pembungkus-sidebar.buka{transform:none}
-  aside{height:100%;border-right:1px solid var(--line-2);background:var(--panel-solid)}
+  .rail.open{transform:none}
   .scrim{
-    display:block;position:fixed;inset:0;z-index:55;background:rgba(3,6,14,.62);
-    opacity:0;pointer-events:none;transition:opacity .24s;backdrop-filter:blur(2px);
+    display:block;position:fixed;inset:0;z-index:55;background:rgba(0,0,0,.5);
+    opacity:0;pointer-events:none;transition:opacity .22s;
   }
-  .scrim.tampil{opacity:1;pointer-events:auto}
-  .hamburger{display:grid}
-  .topbar{padding:10px 12px}
-  .chips{display:none}
-  #chatBox{padding:16px 12px 6px}
-  .komposer{padding:8px 12px calc(10px + var(--safe-b))}
-  .bubble{font-size:14.2px}
-  .awal{padding-top:2vh}
-  .saran{grid-template-columns:1fr}
-  .panel-page{padding:16px 12px 30px}
-  .kisi{grid-template-columns:1fr}
+  .scrim.show{opacity:1;pointer-events:auto}
+  .burger{display:grid}
+  .bar{padding:0 12px}
+  .tagline{display:none}
+  .thread,.blank{padding-left:16px;padding-right:16px}
+  .composer{padding-left:12px;padding-right:12px}
+  .page{padding:20px 14px 50px}
+  .acts{opacity:1}
+  .turn{gap:6px}
+  .thread{gap:22px;padding-top:22px}
 }
-@media (max-width:400px){
-  .brand h1{font-size:15px}
-  .judul .sub{display:none}
+@media (max-width:420px){
+  .field-bar .mode{padding:4px 8px;font-size:10px}
+  .blank h1{font-size:24px}
 }
 @media (prefers-reduced-motion:reduce){
-  *{animation-duration:.01ms!important;transition-duration:.01ms!important}
+  *,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}
 }
 </style>
 </head>
 <body>
 
-<div class="app" id="app">
-
-  <!-- ============ SIDEBAR ============ -->
-  <div class="pembungkus-sidebar" id="sidebarWrap">
-    <aside>
-      <div class="brand">
-        <div class="mark">
-          <svg viewBox="0 0 64 64" fill="none" aria-hidden="true">
-            <path d="M20 46 L32 18 L44 46" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
-            <circle cx="32" cy="50" r="3.2" fill="#fff"/>
-          </svg>
-        </div>
-        <div>
-          <h1>ALMAR IQ</h1>
-          <p>Verified AI</p>
-        </div>
+<div class="shell">
+  <!-- ══════════ rail ══════════ -->
+  <nav class="rail" id="rail" aria-label="Navigasi">
+    <div class="brand">
+      <svg class="glyph" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+        <path d="M8 24 L16 8 L24 24" stroke="var(--accent)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="16" cy="27" r="1.6" fill="var(--accent)"/>
+      </svg>
+      <div>
+        <b>ALMAR</b><br>
+        <span>Intelligence</span>
       </div>
-
-      <button class="navbtn" id="baruBtn">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
-        Obrolan baru
-      </button>
-      <button class="navbtn" data-view="chat" aria-current="page">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 8.6 8.6 0 0 1-3.8-.9L3 21l1.9-5.2A8.4 8.4 0 0 1 12 3a8.4 8.4 0 0 1 9 8.5z"/></svg>
-        Obrolan
-      </button>
-      <button class="navbtn" data-view="model">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
-        Model &amp; lineup
-        <span class="badge" id="badgeModel">—</span>
-      </button>
-
-      <div class="side-sec">Posisi</div>
-      <div class="poslist" id="poslist">
-        <button class="posbtn" data-pos="" aria-pressed="true">
-          <span class="em">✦</span><span class="nm">Deteksi otomatis</span>
-        </button>
-      </div>
-
-      <div class="kartu-status" id="statusBox">
-        <div class="baris"><span class="dot" id="dotStatus"></span><span id="statusTxt">Menghubungkan…</span></div>
-        <div class="baris" style="color:var(--txt-3)"><span id="statusKet">—</span></div>
-      </div>
-    </aside>
-  </div>
-  <div class="scrim" id="scrim"></div>
-
-  <!-- ============ MAIN ============ -->
-  <main>
-    <div class="topbar">
-      <button class="iconbtn hamburger" id="btnMenu" aria-label="Buka menu">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
-      </button>
-      <div class="judul">
-        <h2 id="judulUtama">Obrolan baru</h2>
-        <div class="sub" id="judulSub">Pilih posisi atau biarkan otomatis</div>
-      </div>
-      <div class="chips" id="chips">
-        <span class="chip ungu" id="chipProvider">memuat…</span>
-        <span class="chip" id="chipSlot">—</span>
-      </div>
-      <button class="iconbtn" id="btnTema" aria-label="Ganti tema">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
-      </button>
     </div>
 
-    <!-- ---- TAMPILAN OBROLAN ---- -->
-    <section id="viewChat" style="display:flex;flex-direction:column;flex:1;min-height:0">
-      <div id="chatBox">
-        <div class="thread" id="thread">
-          <div class="awal" id="awal">
-            <div class="lambang">
-              <svg viewBox="0 0 64 64" fill="none" aria-hidden="true">
-                <path d="M20 46 L32 18 L44 46" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
-                <circle cx="32" cy="50" r="3.2" fill="#fff"/>
-              </svg>
-            </div>
-            <h2>Halo, saya <em>ALMAR IQ</em></h2>
-            <p>11 posisi, satu key. Kalau satu model gagal, server pindah sendiri ke model berikutnya — kamu tidak perlu tahu.</p>
-            <div class="saran" id="saran"></div>
-          </div>
-        </div>
-      </div>
+    <div class="rail-scroll">
+      <button class="rail-action" id="newChat">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+        Percakapan baru
+      </button>
+      <button class="rail-action" id="toModels">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h9"/></svg>
+        Katalog model
+      </button>
 
-      <div class="komposer">
-        <div class="dalam">
-          <div class="toolbar">
-            <button class="tgl" data-mode="general" aria-pressed="true"><span class="lampu"></span>General</button>
-            <button class="tgl" data-mode="coding" aria-pressed="false"><span class="lampu"></span>Coding</button>
-            <button class="tgl" id="tglThink" aria-pressed="false"><span class="lampu"></span>Think</button>
-            <button class="tgl" id="tglDetail" aria-pressed="false"><span class="lampu"></span>Detail</button>
-            <div class="kanan">
-              <button class="tgl" id="btnKalk" title="Kalkulator">
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 8h8M8 13h2M14 13h2M8 17h2M14 17h2"/></svg>
-                Kalkulator
-              </button>
-            </div>
-          </div>
-          <div class="kotak">
-            <textarea id="input" rows="1" placeholder="Tulis pertanyaan… (Enter kirim, Shift+Enter baris baru)"></textarea>
-            <button class="kirim" id="btnKirim" aria-label="Kirim">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15M13 6l6 6-6 6"/></svg>
-            </button>
-          </div>
-          <div class="bawah-kotak">
-            <span id="ketBawah">Siap</span>
-            <span class="kanan" id="posAktif">Auto</span>
-          </div>
-        </div>
+      <div class="sec">Posisi</div>
+      <div class="pos" id="posList">
+        <button data-pos="" aria-pressed="true">
+          <span class="idx">00</span><span class="nm">Otomatis</span>
+        </button>
       </div>
+    </div>
+
+    <div class="rail-foot">
+      <div class="stat">
+        <span class="dot" id="dot"></span>
+        <span id="statText">Menghubungkan…</span>
+      </div>
+      <small id="statSub">&nbsp;</small>
+    </div>
+  </nav>
+  <div class="scrim" id="scrim"></div>
+
+  <!-- ══════════ utama ══════════ -->
+  <main class="main">
+    <header class="bar">
+      <button class="ico burger" id="burger" aria-label="Buka menu">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 7h18M3 12h18M3 17h18"/></svg>
+      </button>
+      <div class="title">
+        <b id="titleMain">Percakapan baru</b>
+        <small id="titleSub">posisi otomatis</small>
+      </div>
+      <span class="tagline" id="providerChip">memuat</span>
+      <button class="ico" id="themeBtn" aria-label="Ganti tema">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M18.4 5.6L17 7M7 17l-1.4 1.4"/><circle cx="12" cy="12" r="4"/></svg>
+      </button>
+    </header>
+
+    <!-- tampilan chat -->
+    <section class="scroller" id="scroller" style="display:block">
+      <div class="thread" id="thread" aria-live="polite" aria-relevant="additions"></div>
     </section>
 
-    <!-- ---- TAMPILAN MODEL ---- -->
-    <section id="viewModel" class="panel-page" style="display:none">
-      <div class="panel-dalam">
-        <h2>Model &amp; lineup</h2>
-        <p class="ket" id="ketModel">Memuat katalog dari gateway…</p>
-        <div id="kisiModel" class="kisi"></div>
+    <div class="composer" id="composer">
+      <div class="composer-in">
+        <div class="field">
+          <label for="prompt" class="aria">Pertanyaan</label>
+          <textarea id="prompt" rows="1" placeholder="Tulis pertanyaan…"></textarea>
+          <div class="field-bar">
+            <button class="mode" data-mode="general" aria-pressed="true">General</button>
+            <button class="mode" data-mode="coding" aria-pressed="false">Coding</button>
+            <button class="mode" id="mThink" aria-pressed="false">Think</button>
+            <button class="mode" id="mDetail" aria-pressed="false">Detail</button>
+            <div class="spacer"></div>
+            <button class="send" id="send" aria-label="Kirim">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h14M13 6l6 6-6 6"/></svg>
+            </button>
+          </div>
+        </div>
+        <div class="hint">
+          <span id="hintLeft">Enter kirim · Shift+Enter baris baru</span>
+          <span class="r" id="hintRight">posisi otomatis</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- tampilan model -->
+    <section class="page" id="pageModels" style="display:none">
+      <div class="page-in">
+        <h1>Katalog model</h1>
+        <p class="lead" id="modelsLead">Memuat…</p>
+        <div class="tools">
+          <div class="search">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+            <input id="q" type="search" placeholder="Cari id model…" autocomplete="off">
+          </div>
+          <button class="btn" id="refresh">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>
+            Segarkan
+          </button>
+        </div>
+        <div id="modelsBody"></div>
       </div>
     </section>
   </main>
 </div>
 
-<script>
-/* ============================================================
-   0. UTIL
-   ============================================================ */
-const $ = (s) => document.querySelector(s);
-const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+<div class="toast" id="toast" role="status"></div>
 
-const state = {
-  pos: "",
-  mode: "general",
-  think: false,
-  detail: false,
-  pesan: [],
-  sibuk: false,
-  provider: null,
+<script>
+"use strict";
+/* ══════════════════════════════════════════════════════════════
+   0 · utilitas
+   ══════════════════════════════════════════════════════════════ */
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+const SENTUH = matchMedia("(hover: none)").matches;
+const KL = "almar.v6";
+const simpan = (k, v) => { try { localStorage.setItem(KL + "." + k, JSON.stringify(v)); } catch {} };
+const ambil = (k, d) => { try { const v = localStorage.getItem(KL + "." + k); return v === null ? d : JSON.parse(v); } catch { return d; } };
+
+let toastTimer;
+function toast(msg) {
+  const t = $("#toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove("show"), 1800);
+}
+
+/* ══════════════════════════════════════════════════════════════
+   1 · status
+   ══════════════════════════════════════════════════════════════ */
+const S = {
+  pos: ambil("pos", ""),
+  mode: ambil("mode", "general"),
+  think: ambil("think", false),
+  detail: ambil("detail", false),
+  msgs: ambil("msgs", []),
+  busy: false,
   health: null,
   lineup: null,
   katalog: null,
+  abort: null,
 };
 
-/* ============================================================
-   1. MARKDOWN MINI (aman: escape dulu, baru format)
-   ============================================================ */
-function md(teks) {
-  const blok = [];
-  let t = String(teks).replace(/\r\n/g, "\n");
+/* ══════════════════════════════════════════════════════════════
+   2 · markdown (escape dulu, baru format — tanpa innerHTML mentah)
+   ══════════════════════════════════════════════════════════════ */
+function markdown(src) {
+  let t = String(src == null ? "" : src).replace(/\r\n?/g, "\n");
+  const blocks = [];
 
-  // simpan blok kode dulu
-  t = t.replace(/```([\w+-]*)\n?([\s\S]*?)```/g, (_, lang, isi) => {
-    const i = blok.length;
-    blok.push({ lang: (lang || "").trim(), isi: isi.replace(/\n$/, "") });
-    return `\u0000KODE${i}\u0000`;
+  // blok kode dipindahkan dulu supaya isinya tidak diformat
+  t = t.replace(/```([\w+#.-]*)[ \t]*\n?([\s\S]*?)```/g, (_, lang, code) => {
+    const i = blocks.length;
+    blocks.push({ lang: (lang || "").trim(), code: code.replace(/\n+$/, "") });
+    return "\u0000B" + i + "\u0000";
   });
 
   t = esc(t);
 
   // inline code
-  t = t.replace(/`([^`\n]+)`/g, "<code>$1</code>");
-  // bold + italic
-  t = t.replace(/\*\*([^*\n]+)\*\*/g, "<strong>$1</strong>");
-  t = t.replace(/(^|[\s(])\*([^*\n]+)\*/g, "$1<em>$2</em>");
+  t = t.replace(/`([^`\n]+)`/g, (_, c) => "<code>" + c + "</code>");
   // tautan
-  t = t.replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
+  t = t.replace(/\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
+  // tebal / miring
+  t = t.replace(/\*\*([^*\n]+)\*\*/g, "<strong>$1</strong>");
+  t = t.replace(/(^|[\s(])\*([^*\n]+)\*(?=[\s).,;:!?]|$)/g, "$1<em>$2</em>");
+  t = t.replace(/(^|[\s(])_([^_\n]+)_(?=[\s).,;:!?]|$)/g, "$1<em>$2</em>");
+  // coret
+  t = t.replace(/~~([^~\n]+)~~/g, "<del>$1</del>");
 
-  // tabel sederhana
-  t = t.replace(/^(\|.+\|\n\|[\s:|-]+\|\n(?:\|.*\|\n?)*)/gm, (blok2) => {
-    const baris = blok2.trim().split("\n").filter(Boolean);
-    if (baris.length < 2) return blok2;
-    const sel = (r) => r.replace(/^\||\|$/g, "").split("|").map((c) => c.trim());
-    const head = sel(baris[0]);
-    const body = baris.slice(2).map(sel);
-    return (
-      "<table><thead><tr>" + head.map((c) => `<th>${c}</th>`).join("") + "</tr></thead><tbody>" +
-      body.map((r) => "<tr>" + r.map((c) => `<td>${c}</td>`).join("") + "</tr>").join("") +
-      "</tbody></table>"
-    );
+  // tabel
+  t = t.replace(/(^\|.+\|[ \t]*\n\|[ \t:|-]+\|[ \t]*\n(?:^\|.*\|[ \t]*\n?)*)/gm, (blk) => {
+    const lines = blk.trim().split("\n");
+    if (lines.length < 2) return blk;
+    const cells = (r) => r.replace(/^\s*\|/, "").replace(/\|\s*$/, "").split("|").map((c) => c.trim());
+    const head = cells(lines[0]);
+    const body = lines.slice(2).map(cells);
+    return "<table><thead><tr>" + head.map((c) => "<th>" + c + "</th>").join("") + "</tr></thead><tbody>" +
+      body.map((r) => "<tr>" + r.map((c) => "<td>" + c + "</td>").join("") + "</tr>").join("") +
+      "</tbody></table>";
   });
 
-  // heading
-  t = t.replace(/^###### (.+)$/gm, "<h3>$1</h3>")
-       .replace(/^### (.+)$/gm, "<h3>$1</h3>")
-       .replace(/^## (.+)$/gm, "<h2>$1</h2>")
-       .replace(/^# (.+)$/gm, "<h1>$1</h1>");
+  // judul
+  t = t.replace(/^######\s+(.+)$/gm, "<h3>$1</h3>")
+       .replace(/^#{1,3}\s+(.+)$/gm, (m, s) => "<h2>" + s + "</h2>")
+       .replace(/^#{4,5}\s+(.+)$/gm, "<h3>$1</h3>");
   // kutipan
-  t = t.replace(/^&gt; (.+)$/gm, "<blockquote>$1</blockquote>");
+  t = t.replace(/^&gt;\s?(.+)$/gm, "<blockquote>$1</blockquote>");
+  t = t.replace(/(<\/blockquote>)\n(?=<blockquote>)/g, "");
   // garis
-  t = t.replace(/^(---|\*\*\*)$/gm, "<hr>");
+  t = t.replace(/^\s*(?:---|\*\*\*|___)\s*$/gm, "<hr>");
 
   // daftar
-  t = t.replace(/(?:^|\n)((?:[-*+] .*(?:\n|$))+)/g, (m, isi) => {
-    const li = isi.trim().split("\n").map((l) => l.replace(/^[-*+] /, "").trim())
-      .filter((x) => x !== "").map((x) => `<li>${x}</li>`).join("");
-    return `\n<ul>${li}</ul>`;
+  t = t.replace(/(?:^|\n)((?:[ \t]*[-*+]\s+.*(?:\n|$))+)/g, (m, b) => {
+    const items = b.trim().split("\n").map((l) => l.replace(/^[ \t]*[-*+]\s+/, "").trim()).filter(Boolean);
+    return "\n<ul>" + items.map((i) => "<li>" + i + "</li>").join("") + "</ul>";
   });
-  t = t.replace(/(?:^|\n)((?:\d+\. .*(?:\n|$))+)/g, (m, isi) => {
-    const li = isi.trim().split("\n").map((l) => l.replace(/^\d+\.\s*/, "").trim())
-      .filter((x) => x !== "").map((x) => `<li>${x}</li>`).join("");
-    return `\n<ol>${li}</ol>`;
+  t = t.replace(/(?:^|\n)((?:[ \t]*\d+[.)]\s+.*(?:\n|$))+)/g, (m, b) => {
+    const items = b.trim().split("\n").map((l) => l.replace(/^[ \t]*\d+[.)]\s+/, "").trim()).filter(Boolean);
+    return "\n<ol>" + items.map((i) => "<li>" + i + "</li>").join("") + "</ol>";
   });
 
   // paragraf
-  t = t.split(/\n{2,}/).map((p) => {
-    const s = p.trim();
+  t = t.split(/\n{2,}/).map((chunk) => {
+    const s = chunk.trim();
     if (!s) return "";
-    if (/^<(h[1-3]|ul|ol|table|blockquote|hr|pre)/.test(s)) return s;
-    if (/^\u0000KODE\d+\u0000$/.test(s)) return s;
-    return `<p>${s.replace(/\n/g, "<br>")}</p>`;
-  }).join("\n");
+    if (/^<(?:h\d|ul|ol|table|blockquote|hr|div class="code")/.test(s)) return s;
+    if (/^\u0000B\d+\u0000$/.test(s)) return s;
+    return "<p>" + s.replace(/\n/g, "<br>") + "</p>";
+  }).join("");
 
   // pasang balik blok kode
-  t = t.replace(/\u0000KODE(\d+)\u0000/g, (_, i) => {
-    const b = blok[Number(i)];
+  t = t.replace(/\u0000B(\d+)\u0000/g, (_, i) => {
+    const b = blocks[Number(i)];
     if (!b) return "";
-    const lang = b.lang || "kode";
-    return `<div class="kode"><header><span>${esc(lang)}</span><button class="salin" type="button">Salin</button></header><pre><code>${esc(b.isi)}</code></pre></div>`;
+    return '<div class="code"><div class="head"><span>' + esc(b.lang || "code") +
+      '</span><button type="button" class="copy-code">salin</button></div><pre><code>' +
+      esc(b.code) + "</code></pre></div>";
   });
 
   return t;
 }
 
-/* ============================================================
-   2. TEMA
-   ============================================================ */
-function pasangTema(t) {
-  document.body.classList.toggle("light", t === "light");
-  try { localStorage.setItem("almar_tema", t); } catch {}
+/* ══════════════════════════════════════════════════════════════
+   3 · tema
+   ══════════════════════════════════════════════════════════════ */
+function setTheme(t) {
+  document.documentElement.dataset.theme = t;
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.content = t === "light" ? "#faf9f6" : "#0c0c0d";
+  simpan("theme", t);
 }
-(function initTema() {
-  let t = "dark";
-  try { t = localStorage.getItem("almar_tema") || "dark"; } catch {}
-  pasangTema(t);
-})();
-$("#btnTema").onclick = () => pasangTema(document.body.classList.contains("light") ? "dark" : "light");
+setTheme(ambil("theme", matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark"));
+$("#themeBtn").onclick = () =>
+  setTheme(document.documentElement.dataset.theme === "light" ? "dark" : "light");
 
-/* ============================================================
-   3. SIDEBAR MOBILE
-   ============================================================ */
-const sidebar = $("#sidebarWrap");
-const scrim = $("#scrim");
-function bukaSidebar(v) {
-  sidebar.classList.toggle("buka", v);
-  scrim.classList.toggle("tampil", v);
+/* ══════════════════════════════════════════════════════════════
+   4 · rail
+   ══════════════════════════════════════════════════════════════ */
+const rail = $("#rail"), scrim = $("#scrim");
+function drawer(open) {
+  rail.classList.toggle("open", open);
+  scrim.classList.toggle("show", open);
+  if (open) $("#rail .rail-action")?.focus();
 }
-$("#btnMenu").onclick = () => bukaSidebar(!sidebar.classList.contains("buka"));
-scrim.onclick = () => bukaSidebar(false);
+$("#burger").onclick = () => drawer(!rail.classList.contains("open"));
+scrim.onclick = () => drawer(false);
+addEventListener("keydown", (e) => {
+  if (e.key === "Escape") { drawer(false); return; }
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); resetChat(); }
+});
 
-/* ============================================================
-   4. RENDER PESAN
-   ============================================================ */
+/* ══════════════════════════════════════════════════════════════
+   5 · render percakapan
+   ══════════════════════════════════════════════════════════════ */
 const thread = $("#thread");
-const awal = $("#awal");
-const chatBox = $("#chatBox");
+const scroller = $("#scroller");
+const composer = $("#composer");
 
-function hapusAwal() { if (awal && awal.parentNode) awal.remove(); }
-
-function tambahPesan(role, isi, meta) {
-  hapusAwal();
-  const wrap = document.createElement("div");
-  wrap.className = "msg " + (role === "user" ? "user" : "ai");
-  const av = role === "user" ? "K" : "A";
-  const metaHtml = meta ? `<div class="meta">${meta}</div>` : "";
-  wrap.innerHTML =
-    `<div class="avatar">${av}</div>
-     <div class="bubble">${role === "user" ? `<p>${esc(isi).replace(/\n/g, "<br>")}</p>` : md(isi)}${metaHtml}</div>`;
-  thread.appendChild(wrap);
-  gulirBawah();
-  return wrap;
+function nearBottom() {
+  return scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < 120;
+}
+function toBottom(force) {
+  if (force || nearBottom()) scroller.scrollTop = scroller.scrollHeight;
 }
 
-function gulirBawah() {
-  requestAnimationFrame(() => { chatBox.scrollTop = chatBox.scrollHeight; });
-}
-
-function tampilkanSibuk() {
-  hapusAwal();
-  const wrap = document.createElement("div");
-  wrap.className = "msg ai";
-  wrap.id = "sedangProses";
-  wrap.innerHTML = `<div class="avatar">A</div><div class="bubble"><span style="opacity:.7">Memproses</span> <span class="typing"><i></i><i></i><i></i></span></div>`;
-  thread.appendChild(wrap);
-  gulirBawah();
-}
-function hapusSibuk() { const e = $("#sedangProses"); if (e) e.remove(); }
-
-/* tombol salin untuk blok kode */
-thread.addEventListener("click", async (e) => {
-  const btn = e.target.closest(".salin");
-  if (!btn) return;
-  const pre = btn.closest(".kode")?.querySelector("pre");
-  if (!pre) return;
-  try {
-    await navigator.clipboard.writeText(pre.innerText);
-    btn.textContent = "Tersalin";
-  } catch {
-    btn.textContent = "Gagal";
-  }
-  setTimeout(() => { btn.textContent = "Salin"; }, 1400);
-});
-
-/* ============================================================
-   5. INIT: HEALTH + LINEUP
-   ============================================================ */
-const EM = {
-  kapten: "🎖️", otak: "🧠", tangan: "💻", pencari: "🔎", mata: "👁️",
-  penulis: "✍️", dayung: "🛶", kilat: "⚡", sapu: "🧹", gudang: "📦", pengganti: "🛟",
-};
-
-function setStatus(tipe, teks, ket) {
-  const dot = $("#dotStatus");
-  dot.className = "dot " + (tipe || "");
-  $("#statusTxt").textContent = teks;
-  $("#statusKet").textContent = ket || "";
-}
-
-async function init() {
-  try {
-    const h = await (await fetch("/api/health")).json();
-    state.health = h;
-    state.provider = h.provider;
-
-    $("#chipProvider").textContent = `${h.provider.label}`;
-    $("#chipSlot").textContent = `${h.slots} slot · ${h.positions} posisi`;
-    $("#badgeModel").textContent = h.slots;
-
-    if (h.apiConfigured) {
-      const beku = (h.cooldown || []).length;
-      setStatus(
-        beku ? "warn" : "ok",
-        `${h.provider.label} siap`,
-        `${h.slots} slot · ${h.positions} posisi` + (beku ? ` · ${beku} model cooldown` : "")
-      );
-      $("#ketBawah").textContent = "Siap";
-    } else {
-      setStatus("bad", "Key belum diisi", `jalankan: npm run setup`);
-      $("#ketBawah").textContent = "Key belum diisi — jalankan npm run setup";
-    }
-  } catch {
-    setStatus("bad", "Server tidak menjawab", "cek npm start");
-    $("#chipProvider").textContent = "offline";
-    $("#ketBawah").textContent = "Server offline";
-  }
-
-  try {
-    const l = await (await fetch("/api/lineup")).json();
-    state.lineup = l;
-    const list = $("#poslist");
-    for (const p of l.positions) {
-      const b = document.createElement("button");
-      b.className = "posbtn";
-      b.dataset.pos = p.key;
-      b.setAttribute("aria-pressed", "false");
-      b.innerHTML = `<span class="em">${EM[p.key] || "•"}</span><span class="nm">${esc(p.label.split(" · ")[0])}</span>`;
-      list.appendChild(b);
-    }
-  } catch {}
-}
-
-/* pilih posisi */
-$("#poslist").addEventListener("click", (e) => {
-  const b = e.target.closest(".posbtn");
-  if (!b) return;
-  state.pos = b.dataset.pos;
-  document.querySelectorAll(".posbtn").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
-  const nama = b.querySelector(".nm").textContent;
-  $("#posAktif").textContent = state.pos ? nama : "Auto";
-  $("#judulSub").textContent = state.pos ? `Posisi: ${nama}` : "Pilih posisi atau biarkan otomatis";
-  bukaSidebar(false);
-});
-
-/* mode / toggles */
-document.querySelectorAll("[data-mode]").forEach((b) => {
-  b.onclick = () => {
-    state.mode = b.dataset.mode;
-    document.querySelectorAll("[data-mode]").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
-  };
-});
-$("#tglThink").onclick = (e) => {
-  state.think = !state.think;
-  e.currentTarget.setAttribute("aria-pressed", String(state.think));
-};
-$("#tglDetail").onclick = (e) => {
-  state.detail = !state.detail;
-  e.currentTarget.setAttribute("aria-pressed", String(state.detail));
-};
-
-/* ============================================================
-   6. KIRIM PESAN
-   ============================================================ */
-const input = $("#input");
-const btnKirim = $("#btnKirim");
-let pembatal = null;
-
-function aturTinggi() {
-  input.style.height = "auto";
-  const perlu = Math.min(input.scrollHeight, 170);
-  input.style.height = perlu + "px";
-  input.style.overflowY = input.scrollHeight > 170 ? "auto" : "hidden";
-}
-input.addEventListener("input", aturTinggi);
-input.addEventListener("keydown", (e) => {
-  if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
-    e.preventDefault();
-    kirim();
-  }
-});
-
-function saran(teks) {
-  input.value = teks;
-  aturTinggi();
-  kirim();
-}
-
-const SARAN = [
-  { em: "🧠", t: "Jelaskan cara kerja API key", p: "Jelaskan dengan bahasa sederhana: kenapa API key tidak boleh ditaruh di JavaScript frontend?" },
-  { em: "💻", t: "Cari bug di kode saya", p: "Periksa kode berikut dan tunjukkan bug-nya:\n\n```js\nfunction total(items) {\n  let t = 0;\n  for (let i = 0; i <= items.length; i++) t += items[i].harga;\n  return t;\n}\n```" },
-  { em: "✍️", t: "Rapikan tulisan", p: "Rapikan dan ringkas paragraf ini tanpa mengubah maknanya:\n\n" },
-  { em: "📐", t: "Hitung langkah demi langkah", p: "Hitung 18% dari 4.750.000 dan tunjukkan langkahnya." },
+const STARTERS = [
+  { k: "01", t: "Jelaskan cara kerja API key dengan bahasa sederhana", p: "Jelaskan dengan bahasa sederhana kenapa API key tidak boleh ditaruh di JavaScript frontend." },
+  { k: "02", t: "Periksa kode ini dan temukan bug-nya", p: "Periksa kode berikut, tunjukkan bug-nya dan perbaiki:\n\n```js\nfunction total(items) {\n  let t = 0;\n  for (let i = 0; i <= items.length; i++) t += items[i].harga;\n  return t;\n}\n```" },
+  { k: "03", t: "Ringkas paragraf ini tanpa mengubah makna", p: "Ringkas paragraf berikut tanpa mengubah maknanya:\n\n" },
+  { k: "04", t: "Hitung 18% dari 4.750.000, tunjukkan langkahnya", p: "Hitung 18% dari 4.750.000 dan tunjukkan langkah perhitungannya." },
 ];
-$("#saran").innerHTML = SARAN.map(
-  (s) => `<button type="button" data-p="${esc(s.p)}"><span class="em">${s.em}</span><span><b>${esc(s.t)}</b>${esc(s.p.split("\n")[0].slice(0, 46))}…</span></button>`
-).join("");
-$("#saran").addEventListener("click", (e) => {
-  const b = e.target.closest("button[data-p]");
-  if (b) saran(b.dataset.p);
+
+function renderBlank() {
+  thread.innerHTML =
+    '<div class="blank">' +
+      '<h1>Asisten yang jujur soal<br>batas kemampuannya.</h1>' +
+      '<p>Sebelas posisi di belakang satu antrean. Kalau satu model gagal, permintaan pindah ke model berikutnya — kamu cukup menunggu jawabannya.</p>' +
+      '<div class="starts">' +
+        STARTERS.map((s) =>
+          '<button type="button" data-p="' + esc(s.p) + '">' +
+            '<span class="k">' + s.k + '</span>' +
+            '<span class="t">' + esc(s.t) + '</span>' +
+            '<svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>' +
+          "</button>"
+        ).join("") +
+      "</div>" +
+    "</div>";
+}
+
+function renderTurn(m, idx) {
+  const el = document.createElement("div");
+  el.className = "turn " + (m.role === "user" ? "user" : "ai");
+
+  if (m.role === "user") {
+    el.innerHTML =
+      '<div class="who"><span>kamu</span><span class="rule"></span></div>' +
+      '<div class="body">' + esc(m.content) + "</div>";
+    return el;
+  }
+
+  const meta = m.meta || {};
+  const bits = [];
+  if (meta.position) bits.push(esc(meta.position.split(" · ")[0].toLowerCase()));
+  if (meta.slot) bits.push("slot " + meta.slot);
+  if (meta.model) bits.push("<b>" + esc(meta.model) + "</b>");
+  if (meta.latencyMs) bits.push((meta.latencyMs / 1000).toFixed(1) + "s");
+  if (meta.attempts > 1) bits.push(meta.attempts - 1 + " dilewati");
+
+  el.innerHTML =
+    '<div class="who"><span>almar</span><span class="rule"></span>' +
+      (bits.length ? '<span class="meta">' + bits.join(" · ") + "</span>" : "") +
+    "</div>" +
+    '<div class="body">' + markdown(m.content) + "</div>" +
+    '<div class="acts">' +
+      '<button type="button" class="act-copy" data-i="' + idx + '">' +
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/></svg>salin' +
+      "</button>" +
+      (m.error ? '<button type="button" class="act-retry">ulangi</button>' : "") +
+    "</div>";
+  return el;
+}
+
+function renderThread() {
+  if (!S.msgs.length) { renderBlank(); return; }
+  thread.innerHTML = "";
+  S.msgs.forEach((m, i) => thread.appendChild(renderTurn(m, i)));
+  toBottom(true);
+}
+
+function addMsg(m) {
+  S.msgs.push(m);
+  simpan("msgs", S.msgs);
+  renderThread();
+}
+
+/* klik di thread: salin, ulangi, salin blok kode */
+thread.addEventListener("click", async (e) => {
+  const codeBtn = e.target.closest(".copy-code");
+  if (codeBtn) {
+    const pre = codeBtn.closest(".code")?.querySelector("pre");
+    const txt = pre ? pre.textContent : "";
+    try { await navigator.clipboard.writeText(txt); codeBtn.textContent = "tersalin"; }
+    catch { codeBtn.textContent = "gagal"; }
+    setTimeout(() => (codeBtn.textContent = "salin"), 1400);
+    return;
+  }
+
+  const copy = e.target.closest(".act-copy");
+  if (copy) {
+    const m = S.msgs[Number(copy.dataset.i)];
+    try { await navigator.clipboard.writeText(m ? m.content : ""); toast("jawaban disalin"); }
+    catch { toast("tidak bisa menyalin"); }
+    return;
+  }
+
+  const retry = e.target.closest(".act-retry");
+  if (retry) {
+    // buang jawaban gagal, lalu kirim ulang pertanyaan terakhir
+    while (S.msgs.length && S.msgs[S.msgs.length - 1].role !== "user") S.msgs.pop();
+    simpan("msgs", S.msgs);
+    const last = S.msgs[S.msgs.length - 1];
+    if (!last) return;
+    S.msgs.pop();
+    simpan("msgs", S.msgs);
+    renderThread();
+    kirim(last.content);
+    return;
+  }
+
+  const start = e.target.closest(".starts button");
+  if (start) {
+    $("#prompt").value = start.dataset.p;
+    autoGrow();
+    kirim(start.dataset.p);
+  }
 });
 
-async function kirim() {
-  if (state.sibuk) { pembatal?.abort(); return; }
+/* ══════════════════════════════════════════════════════════════
+   6 · komposer
+   ══════════════════════════════════════════════════════════════ */
+const prompt = $("#prompt");
+const send = $("#send");
 
-  const teks = input.value.trim();
-  if (!teks) { input.focus(); return; }
+function autoGrow() {
+  prompt.style.height = "auto";
+  const penuh = prompt.scrollHeight;
+  prompt.style.height = Math.min(penuh, 200) + "px";
+  prompt.style.overflowY = penuh > 200 ? "auto" : "hidden";
+}
+prompt.addEventListener("input", autoGrow);
+prompt.addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); kirim(); }
+});
 
-  input.value = "";
-  aturTinggi();
-  state.sibuk = true;
-  btnKirim.classList.add("stop");
-  btnKirim.innerHTML = '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="7" y="7" width="10" height="10" rx="2"/></svg>';
-  $("#ketBawah").textContent = "Mencoba rantai model…";
+function setBusy(on) {
+  S.busy = on;
+  send.disabled = false;
+  send.classList.toggle("stop", on);
+  send.setAttribute("aria-label", on ? "Hentikan" : "Kirim");
+  send.innerHTML = on
+    ? '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="7" y="7" width="10" height="10" rx="1.5"/></svg>'
+    : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h14M13 6l6 6-6 6"/></svg>';
+  $("#hintLeft").textContent = on
+    ? "sedang memproses — tekan ■ untuk berhenti"
+    : SENTUH ? "tekan kirim untuk mengirim" : "Enter kirim · Shift+Enter baris baru";
+}
 
-  tambahPesan("user", teks);
-  state.pesan.push({ role: "user", content: teks });
-  tampilkanSibuk();
+function workingEl() {
+  const el = document.createElement("div");
+  el.className = "turn ai";
+  el.id = "working";
+  el.innerHTML =
+    '<div class="who"><span>almar</span><span class="rule"></span><span class="meta">mencoba antrean model</span></div>' +
+    '<div class="body"><span class="working"><span class="pulse"></span>memproses…</span></div>';
+  return el;
+}
 
-  const mulai = Date.now();
-  pembatal = new AbortController();
-  const jam = setTimeout(() => pembatal.abort(), 75000);
+async function kirim(teks) {
+  if (S.busy) {
+    S.abort?.abort();
+    return;
+  }
+
+  const isi = (teks ?? prompt.value).trim();
+  if (!isi) { prompt.focus(); return; }
+
+  prompt.value = "";
+  autoGrow();
+  setBusy(true);
+  $("#hintRight").textContent = "mengirim…";
+
+  addMsg({ role: "user", content: isi });
+  thread.appendChild(workingEl());
+  toBottom(true);
+
+  const t0 = Date.now();
+  S.abort = new AbortController();
+  const kill = setTimeout(() => S.abort.abort(), 90_000);
 
   try {
-    const r = await fetch("/api/chat", {
+    const res = await fetch("/api/chat", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        messages: state.pesan.slice(-16),
-        position: state.pos || undefined,
-        mode: state.mode,
-        think: state.think,
-        detail: state.detail,
+        messages: S.msgs.slice(-16).map((m) => ({ role: m.role, content: m.content })),
+        position: S.pos || undefined,
+        mode: S.mode,
+        think: S.think,
+        detail: S.detail,
       }),
-      signal: pembatal.signal,
+      signal: S.abort.signal,
     });
-    const j = await r.json().catch(() => ({}));
-    hapusSibuk();
 
-    if (!r.ok) {
-      const m = j.error || `Server ${r.status}`;
-      tambahPesan("ai", `**Gagal (${r.status}).**\n\n${m}`);
-      state.pesan.pop();
-      $("#ketBawah").textContent = "Gagal — lihat pesan di atas";
+    const data = await res.json().catch(() => ({}));
+    $("#working")?.remove();
+
+    if (!res.ok) {
+      addMsg({
+        role: "assistant",
+        content: (data.error || "Server menolak permintaan (HTTP " + res.status + ")."),
+        error: true,
+      });
+      $("#hintRight").textContent = "gagal";
       return;
     }
 
-    const m = j.meta || {};
-    state.pesan.push({ role: "assistant", content: j.answer });
-    tambahPesan(
-      "ai",
-      j.answer,
-      `<span>posisi <b>${esc(m.position || "-")}</b></span>` +
-      `<span>slot <b>${m.slot ?? "-"}</b></span>` +
-      `<span>model <b>${esc(m.model || "-")}</b></span>` +
-      `<span><b>${((Date.now() - mulai) / 1000).toFixed(1)}s</b></span>` +
-      (m.gratis ? `<span style="color:var(--green)">$0</span>` : "")
-    );
-
-    if (state.pesan.length === 2) {
-      $("#judulUtama").textContent = teks.length > 42 ? teks.slice(0, 42) + "…" : teks;
-    }
-    $("#ketBawah").textContent =
-      m.attempts > 1 ? `Siap · ${m.attempts - 1} model dilewati` : "Siap";
-  } catch (e) {
-    hapusSibuk();
-    if (e.name === "AbortError") {
-      tambahPesan("ai", "_Dihentikan._ Permintaan dibatalkan.");
-    } else {
-      tambahPesan("ai", "**Gagal terhubung.** Pastikan server `npm start` masih jalan.");
-    }
-    state.pesan.pop();
-    $("#ketBawah").textContent = "Siap";
-  } finally {
-    clearTimeout(jam);
-    state.sibuk = false;
-    pembatal = null;
-    btnKirim.classList.remove("stop");
-    btnKirim.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15M13 6l6 6-6 6"/></svg>';
-    input.focus();
-  }
-}
-btnKirim.onclick = kirim;
-
-/* obrolan baru */
-$("#baruBtn").onclick = () => {
-  state.pesan = [];
-  thread.innerHTML = "";
-  thread.appendChild(awal);
-  $("#judulUtama").textContent = "Obrolan baru";
-  $("#judulSub").textContent = "Pilih posisi atau biarkan otomatis";
-  $("#ketBawah").textContent = "Siap";
-  bukaSidebar(false);
-  input.focus();
-};
-
-
-/* kalkulator */
-$("#btnKalk").onclick = async () => {
-  const expr = prompt("Ekspresi (angka & operator saja):", "3*17-8");
-  if (!expr) return;
-  try {
-    const r = await fetch("/api/calculate", {
-      method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ expression: expr }),
+    addMsg({
+      role: "assistant",
+      content: data.answer || "(jawaban kosong)",
+      meta: data.meta || {},
     });
-    const j = await r.json();
-    hapusAwal();
-    tambahPesan("ai", j.value !== undefined ? `\`${expr}\` = **${j.value}**` : `Gagal: ${j.error}`);
-  } catch {
-    tambahPesan("ai", "Kalkulator tidak bisa dihubungi.");
+    $("#hintRight").textContent =
+      data.meta?.attempts > 1 ? data.meta.attempts - 1 + " model dilewati" : "selesai";
+  } catch (err) {
+    $("#working")?.remove();
+    const stopped = err?.name === "AbortError";
+    addMsg({
+      role: "assistant",
+      content: stopped
+        ? "Permintaan dihentikan."
+        : "Tidak bisa menghubungi server. Pastikan `npm start` masih berjalan.",
+      error: true,
+    });
+    $("#hintRight").textContent = stopped ? "dihentikan" : "terputus";
+  } finally {
+    clearTimeout(kill);
+    setBusy(false);
+    S.abort = null;
+    prompt.focus();
+    // judul mengikuti pertanyaan pertama
+    if (S.msgs.filter((m) => m.role === "user").length === 1) {
+      $("#titleMain").textContent = isi.length > 46 ? isi.slice(0, 46) + "…" : isi;
+    }
   }
+}
+send.onclick = () => kirim();
+
+/* ══════════════════════════════════════════════════════════════
+   7 · reset
+   ══════════════════════════════════════════════════════════════ */
+function resetChat() {
+  S.msgs = [];
+  simpan("msgs", []);
+  renderThread();
+  $("#titleMain").textContent = "Percakapan baru";
+  $("#hintRight").textContent = S.pos ? $("#posList [aria-pressed=true] .nm").textContent.toLowerCase() : "posisi otomatis";
+  drawer(false);
+  showChat();
+  prompt.focus();
+}
+$("#newChat").onclick = resetChat;
+
+/* ══════════════════════════════════════════════════════════════
+   8 · mode
+   ══════════════════════════════════════════════════════════════ */
+$$("[data-mode]").forEach((b) => {
+  b.setAttribute("aria-pressed", String(b.dataset.mode === S.mode));
+  b.onclick = () => {
+    S.mode = b.dataset.mode;
+    simpan("mode", S.mode);
+    $$("[data-mode]").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+  };
+});
+function bindToggle(el, key) {
+  el.setAttribute("aria-pressed", String(S[key]));
+  el.onclick = () => {
+    S[key] = !S[key];
+    simpan(key, S[key]);
+    el.setAttribute("aria-pressed", String(S[key]));
+  };
+}
+bindToggle($("#mThink"), "think");
+bindToggle($("#mDetail"), "detail");
+
+/* ══════════════════════════════════════════════════════════════
+   9 · status server
+   ══════════════════════════════════════════════════════════════ */
+function setStat(kind, text, sub) {
+  $("#dot").className = "dot " + kind;
+  $("#statText").textContent = text;
+  $("#statSub").textContent = sub || "";
+}
+
+async function muatHealth() {
+  try {
+    const h = await (await fetch("/api/health")).json();
+    S.health = h;
+    const p = h.provider || {};
+    $("#providerChip").textContent = p.label || "—";
+    $("#providerChip").classList.toggle("aktif", Boolean(h.apiConfigured));
+
+    if (h.apiConfigured) {
+      const beku = (h.cooldown || []).length;
+      setStat(
+        beku ? "warn" : "ok",
+        p.label + " siap",
+        h.slots + " slot · " + h.positions + " posisi" + (beku ? " · " + beku + " cooldown" : "")
+      );
+    } else {
+      setStat("err", "Key belum diisi", "jalankan: npm run setup");
+    }
+  } catch {
+    setStat("err", "Server tidak menjawab", "cek npm start");
+    $("#providerChip").textContent = "offline";
+  }
+}
+
+async function muatLineup() {
+  try {
+    const l = await (await fetch("/api/lineup")).json();
+    S.lineup = l;
+    const box = $("#posList");
+    box.innerHTML =
+      '<button data-pos="" aria-pressed="' + String(!S.pos) + '"><span class="idx">00</span><span class="nm">Otomatis</span></button>' +
+      l.positions.map((p, i) =>
+        '<button data-pos="' + esc(p.key) + '" aria-pressed="' + String(S.pos === p.key) + '">' +
+          '<span class="idx">' + String(i + 1).padStart(2, "0") + "</span>" +
+          '<span class="nm">' + esc(p.label.split(" · ")[0]) + "</span>" +
+        "</button>"
+      ).join("");
+    sinkronPosisi();
+  } catch {}
+}
+
+function sinkronPosisi() {
+  const aktif = $("#posList [aria-pressed=true] .nm");
+  const nama = aktif ? aktif.textContent : "Otomatis";
+  $("#hintRight").textContent = S.pos ? nama.toLowerCase() : "posisi otomatis";
+  $("#titleSub").textContent = S.pos ? "posisi · " + nama.toLowerCase() : "posisi otomatis";
+}
+
+$("#posList").addEventListener("click", (e) => {
+  const b = e.target.closest("button[data-pos]");
+  if (!b) return;
+  S.pos = b.dataset.pos;
+  simpan("pos", S.pos);
+  $$("#posList button").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+  sinkronPosisi();
+  drawer(false);
+});
+
+/* ══════════════════════════════════════════════════════════════
+   10 · halaman model
+   ══════════════════════════════════════════════════════════════ */
+function showChat() {
+  $("#scroller").style.display = "block";
+  composer.style.display = "block";
+  $("#pageModels").style.display = "none";
+}
+function showModels() {
+  $("#scroller").style.display = "none";
+  composer.style.display = "none";
+  $("#pageModels").style.display = "block";
+  muatModels();
+  drawer(false);
+}
+$("#toModels").onclick = showModels;
+
+let FILTER = "";
+$("#q").addEventListener("input", (e) => {
+  FILTER = e.target.value.trim().toLowerCase();
+  gambarModels();
+});
+$("#refresh").onclick = async () => {
+  const b = $("#refresh");
+  b.disabled = true;
+  try { await fetch("/api/models?refresh=1"); } catch {}
+  await muatModels();
+  b.disabled = false;
+  toast("katalog disegarkan");
 };
 
-/* ============================================================
-   7. TAMPILAN MODEL
-   ============================================================ */
-let viewSekarang = "chat";
-function gantiView(v) {
-  viewSekarang = v;
-  $("#viewChat").style.display = v === "chat" ? "flex" : "none";
-  $("#viewModel").style.display = v === "model" ? "block" : "none";
-  document.querySelectorAll("[data-view]").forEach((b) =>
-    b.setAttribute("aria-current", String(b.dataset.view === v) === "true" ? "page" : "false")
-  );
-  if (v === "model") muatModel();
-  bukaSidebar(false);
+async function muatModels() {
+  const body = $("#modelsBody");
+  body.innerHTML = '<p class="lead" style="color:var(--ink-3)">Membaca katalog…</p>';
+  try { S.katalog = await (await fetch("/api/models")).json(); } catch { S.katalog = null; }
+  if (!S.lineup) await muatLineup();
+  gambarModels();
 }
-document.querySelectorAll("[data-view]").forEach((b) => { b.onclick = () => gantiView(b.dataset.view); });
 
-async function muatModel() {
-  const kisi = $("#kisiModel");
-  const ket = $("#ketModel");
-  kisi.innerHTML = `<div class="kartu">Memuat…</div>`;
-  ket.textContent = "Membaca katalog dari gateway…";
+function gambarModels() {
+  const k = S.katalog;
+  const l = S.lineup;
+  const body = $("#modelsBody");
+  const lead = $("#modelsLead");
 
-  let l = state.lineup;
-  let k = null;
-  try { k = await (await fetch("/api/models")).json(); } catch {}
-
-  if (!l) {
-    try { l = await (await fetch("/api/lineup")).json(); state.lineup = l; } catch {}
-  }
-  if (!l) { ket.textContent = "Gagal membaca lineup dari server."; return; }
+  if (!l) { lead.textContent = "Gagal membaca lineup dari server."; body.innerHTML = ""; return; }
 
   const ada = k?.ids ? new Set(k.ids) : null;
-  const pid = state.provider?.id;
+  const beku = new Set((S.health?.cooldown || []).map((c) => c.model));
 
   if (k?.error) {
-    const saran =
-      pid === "freellmapi"
-        ? "Jalankan dulu di sesi Termux lain:<br><code>cd ~/freellmapi &amp;&amp; npm run dev -w server</code>"
-        : "Cek koneksi internet dan alamat gateway di <code>.env</code>.";
-    ket.innerHTML =
-      `<b style="color:var(--red)">Katalog tidak bisa dibaca</b> — ${esc(k.error)}<br>${saran}<br>` +
-      `<span style="color:var(--txt-3)">Daftar di bawah masih dari lineup cadangan.</span>`;
+    lead.innerHTML = "Katalog tidak terbaca — <b>" + esc(k.error) + "</b>. Daftar di bawah masih lineup cadangan.";
   } else if (ada) {
-    const sisa = k.lineupTotal - (k.lineupCocok ?? 0);
-    const warna = sisa === 0 ? "var(--green)" : "var(--amber)";
-    ket.innerHTML =
-      `Gateway mengembalikan <b>${k.total}</b> model · terpakai <b style="color:${warna}">${k.lineupCocok}/${k.lineupTotal}</b> slot` +
-      (k.posisiKosong?.length ? ` · <b style="color:var(--red)">${k.posisiKosong.length} posisi kosong</b>` : "");
+    lead.innerHTML =
+      "<b>" + k.total + "</b> model di gateway · <b>" + (k.lineupCocok ?? 0) + "/" + k.lineupTotal +
+      "</b> slot terpakai" + (k.posisiKosong?.length ? " · <b>" + k.posisiKosong.length + " posisi kosong</b>" : "");
   } else {
-    ket.textContent = "Daftar dari lineup cadangan (katalog gateway tidak tersedia).";
+    lead.textContent = "Menampilkan lineup cadangan (katalog gateway tidak tersedia).";
   }
 
-  /* tombol segarkan katalog */
-  const tombol = document.createElement("button");
-  tombol.className = "navbtn";
-  tombol.style.cssText = "width:auto;display:inline-flex;margin-top:10px;border:1px solid var(--line)";
-  tombol.textContent = "Segarkan katalog";
-  tombol.onclick = async () => {
-    tombol.disabled = true;
-    tombol.textContent = "Menyegarkan…";
-    try { await fetch("/api/models?refresh=1"); } catch {}
-    await muatModel();
-  };
-  ket.appendChild(tombol);
+  const cocok = (id) => !FILTER || id.toLowerCase().includes(FILTER);
 
-  kisi.innerHTML = l.positions.map((p) => {
-    const li = p.models.map((m) => {
-      const hilang = ada ? !ada.has(m.model) : false;
-      return `<li class="${m.slot === 1 ? "utama" : ""} ${hilang ? "hilang" : ""}">
-        <span class="rk">${m.slot}</span>
-        <span class="nm">${esc(m.model)}</span>
-        ${m.gratis ? '<span class="tag g">$0</span>' : ""}
-        ${hilang ? '<span class="tag x">404</span>' : ""}
-      </li>`;
-    }).join("");
-    return `<div class="kartu">
-      <div class="kepala"><span class="em">${EM[p.key] || "•"}</span><b>${esc(p.label)}</b><span class="n">${p.models.length}</span></div>
-      <p class="alasan">${esc(p.alasan || "")}</p>
-      <ul class="daftar-model">${li}</ul>
-    </div>`;
-  }).join("");
+  body.innerHTML = l.positions.map((p, i) => {
+    const rows = p.models.filter((m) => cocok(m.model));
+    if (!rows.length) return "";
+    return '<div class="blok">' +
+      '<div class="blok-h">' +
+        '<span class="n">' + String(i + 1).padStart(2, "0") + "</span>" +
+        '<b>' + esc(p.label.split(" · ")[0]) + "</b>" +
+        '<span class="al">' + esc(p.alasan || "") + "</span>" +
+        '<span class="c">' + p.models.length + "</span>" +
+      "</div>" +
+      '<div class="rows">' +
+        rows.map((m) => {
+          const hilang = ada ? !ada.has(m.model) : false;
+          const dingin = beku.has(m.model);
+          return '<div class="row" data-copy="' + esc(m.model) + '" title="klik untuk menyalin">' +
+            '<span class="s">' + m.slot + "</span>" +
+            '<span class="id">' + esc(m.model) + "</span>" +
+            (m.gratis ? '<span class="b free">$0</span>' : "") +
+            (dingin ? '<span class="b cool">cooldown</span>' : "") +
+            (hilang ? '<span class="b miss">tidak ada</span>' : "") +
+          "</div>";
+        }).join("") +
+      "</div></div>";
+  }).join("") || '<p class="lead">Tidak ada model yang cocok dengan pencarian.</p>';
 }
 
-/* ============================================================
-   8. URL VIEW
-   ============================================================ */
-(function initView() {
-  const p = location.pathname.replace(/\/$/, "");
-  if (p === "/models" || p === "/lineup") gantiView("model");
-})();
+$("#modelsBody").addEventListener("click", async (e) => {
+  const row = e.target.closest(".row[data-copy]");
+  if (!row) return;
+  try { await navigator.clipboard.writeText(row.dataset.copy); toast("id disalin: " + row.dataset.copy); }
+  catch { toast(row.dataset.copy); }
+});
 
-init();
-aturTinggi();
-requestAnimationFrame(() => input.focus());
+/* ══════════════════════════════════════════════════════════════
+   11 · jalan
+   ══════════════════════════════════════════════════════════════ */
+(async function init() {
+  renderThread();
+  autoGrow();
+  sinkronPosisi();
+  if (S.msgs.length) {
+    const first = S.msgs.find((m) => m.role === "user");
+    if (first) $("#titleMain").textContent = first.content.length > 46 ? first.content.slice(0, 46) + "…" : first.content;
+  }
+  await muatHealth();
+  await muatLineup();
+  setInterval(muatHealth, 45_000);
+  if (!S.msgs.length) prompt.focus();
+})();
 </script>
 </body>
 </html>

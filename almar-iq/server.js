@@ -23,7 +23,7 @@
  * ============================================================ */
 
 import express from "express";
-import rateLimit from "express-rate-limit";
+import { rateLimit } from "express-rate-limit";
 import helmet from "helmet";
 import OpenAI from "openai";
 import fs from "node:fs";
@@ -376,7 +376,37 @@ async function runChain({ messages, position, maxTokens, temperature, budgetMs =
  * 7. MIDDLEWARE & PROMPT
  * ============================================================ */
 app.disable("x-powered-by");
-app.use(helmet({ contentSecurityPolicy: false }));
+app.use(
+  helmet({
+    /* UI-nya satu file tanpa CDN — CSP ketat masih aman. 'unsafe-inline'
+     * dibutuhkan karena CSS dan JS memang ditulis inline di app.html. */
+    contentSecurityPolicy: {
+      directives: {
+        defaultSrc: ["'self'"],
+        scriptSrc: ["'self'", "'unsafe-inline'"],
+        styleSrc: ["'self'", "'unsafe-inline'"],
+        imgSrc: ["'self'", "data:"],
+        fontSrc: ["'self'", "data:"],
+        connectSrc: ["'self'"],
+        objectSrc: ["'none'"],
+        /* Izinkan dibingkai oleh diri sendiri dan sandbox preview.
+         * Tanpa ini, live preview di lingkungan sandbox tampil kosong. */
+        frameAncestors: ["'self'", "https://*.e2b.app"],
+        baseUri: ["'self'"],
+        formAction: ["'none'"],
+        /* JANGAN upgrade-insecure-requests: akses lewat http://IP-LAN
+         * (HOST=0.0.0.0) akan dipaksa https dan UI-nya gagal dimuat. */
+        upgradeInsecureRequests: null,
+      },
+    },
+    /* X-Frame-Options SAMEORIGIN memblokir iframe preview. CSP di atas
+     * sudah mengatur pembingkaian, jadi header lama itu dimatikan. */
+    frameguard: false,
+    crossOriginEmbedderPolicy: false,
+    /* Jangan bocorkan referer ke tautan luar dari halaman lokal. */
+    referrerPolicy: { policy: "no-referrer" },
+  })
+);
 app.use(express.json({ limit: "512kb" }));
 
 const limiter = rateLimit({

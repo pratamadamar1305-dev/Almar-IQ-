@@ -1,7 +1,13 @@
-# ALMAR IQ v5 — Verified AI
+# ALMAR IQ v6 — Verified AI
 
-Asisten AI dengan **satu API key, satu gateway**. UI baru ada di `app.html`:
-satu file, tanpa CDN, tanpa Google Fonts — jalan penuh saat offline di Termux.
+Asisten AI dengan **satu API key, satu gateway**.
+
+UI ada di `app.html`: satu file, **tanpa CDN, tanpa font eksternal, tanpa gambar**.
+Jalan penuh offline di Termux, dan memuat dalam hitungan milidetik walau lewat 3G.
+
+Antarmuka bersifat **editorial-teknis**: netral hangat + satu aksen amber,
+tipografi serif untuk judul, mono untuk metadata. Tanpa gradient dekoratif,
+tanpa efek glow, tanpa ilustrasi vektor generik.
 
 Semua gateway di bawah ini OpenAI-compatible, jadi cukup ganti `baseURL` + key:
 
@@ -33,6 +39,18 @@ npm start            →  http://localhost:3000
 | `/secure` | UI Lumina Nexus lama (2,2 MB, pakai CDN) — masih ada |
 | `/classic` | `index.html` polos versi lama |
 | `/allstar` | halaman ringkasan lineup |
+
+### Yang bisa dilakukan di UI
+
+- 11 posisi di panel kiri (jadi laci di HP) + mode Otomatis
+- Enter kirim, Shift+Enter baris baru; tombol kirim berubah jadi **berhenti** saat memproses
+- Markdown: judul, daftar, tabel, kutipan, blok kode dengan tombol **salin**
+- Tombol **ulangi** muncul kalau jawaban gagal
+- Tema terang/gelap mengikuti sistem, bisa dipaksa dan tersimpan
+- `Ctrl/Cmd + K` = percakapan baru
+- Halaman **Katalog model**: cari id, tandai model yang tidak ada / sedang cooldown, klik untuk menyalin id
+
+Riwayat percakapan dan preferensi disimpan di `localStorage` perangkat, bukan di server.
 
 **Pakai di HP Android (Termux)?** Panduan dari nol: [`PANDUAN-TERMUX.md`](PANDUAN-TERMUX.md)
 
