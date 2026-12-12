@@ -187,13 +187,19 @@ Ikuti saja prompt-nya. Yang perlu diingat:
 npm start
 ```
 
-Terbuka di `localhost:3000`. Buka Chrome di HP, ketik:
+Terbuka di `localhost:3000`. Buka Chrome di HP, ketik `localhost:3000`.
 
-```
-localhost:3000
-```
+Yang muncul: **UI baru** (satu file, tanpa CDN — ringan di HP):
 
-UI Lumina Nexus langsung tampil.
+| Halaman | Isi |
+|---|---|
+| `/` | obrolan + pemilih 11 posisi + toggle General/Coding/Think/Detail |
+| `/models` | katalog model gateway, slot yang bakal 404 ditandai merah |
+| `/secure` | UI Lumina Nexus lama (2,2 MB, pakai CDN — berat, tapi masih ada) |
+| `/allstar` | ringkasan lineup |
+
+Di HP, tombol ☰ kiri atas membuka sidebar posisi. Tema terang/gelap
+disimpan di perangkat.
 
 **Otomatis buka browser** (biar tidak perlu ketik URL):
 
@@ -212,6 +218,7 @@ BUKA_BROWSER=1 npm start
 | `npm run models` | daftar id model yang benar-benar ada di provider aktif |
 | `npm run setup` | ganti API key |
 | `npm run lineup` | regenerasi `allstar.html` dari lineup |
+| `npm run models` | cek id model yang tersedia di gateway |
 | `Ctrl+C` | matikan server |
 
 Supaya tidak perlu `cd` terus, buat alias:

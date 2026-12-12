@@ -1,0 +1,998 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#070a14">
+<title>ALMAR IQ — Verified AI</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%237c5cff'/%3E%3Cstop offset='1' stop-color='%2322d3ee'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Cpath d='M20 46 L32 18 L44 46' stroke='white' stroke-width='6' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<style>
+/* ============================================================
+   TOKEN DESAIN
+   ============================================================ */
+:root{
+  --bg:#070a14;
+  --bg-2:#0b1020;
+  --panel:rgba(17,22,40,.72);
+  --panel-solid:#111629;
+  --panel-2:rgba(23,29,50,.78);
+  --line:rgba(255,255,255,.08);
+  --line-2:rgba(255,255,255,.14);
+  --txt:#e9ecf8;
+  --txt-2:#a3adc9;
+  --txt-3:#6c7797;
+  --violet:#7c5cff;
+  --indigo:#5b8cff;
+  --cyan:#22d3ee;
+  --green:#37e39a;
+  --amber:#ffc857;
+  --red:#ff6b81;
+  --grad:linear-gradient(135deg,var(--violet),var(--indigo) 55%,var(--cyan));
+  --r-sm:10px; --r:14px; --r-lg:20px; --r-xl:26px;
+  --sh:0 10px 40px -12px rgba(0,0,0,.75);
+  --sh-glow:0 0 0 1px rgba(124,92,255,.35),0 12px 40px -10px rgba(124,92,255,.45);
+  --font:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,"Helvetica Neue",Arial,sans-serif;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --safe-b:env(safe-area-inset-bottom,0px);
+}
+*,*::before,*::after{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0; background:var(--bg); color:var(--txt);
+  font:15px/1.6 var(--font);
+  -webkit-font-smoothing:antialiased;
+  overflow:hidden;
+}
+/* latar: dua cahaya lembut + grid tipis */
+body::before{
+  content:""; position:fixed; inset:0; z-index:0; pointer-events:none;
+  background:
+    radial-gradient(60vw 40vw at 15% -10%,rgba(124,92,255,.22),transparent 70%),
+    radial-gradient(55vw 40vw at 90% 0%,rgba(34,211,238,.14),transparent 70%),
+    radial-gradient(50vw 40vw at 50% 110%,rgba(91,140,255,.14),transparent 70%);
+}
+body::after{
+  content:""; position:fixed; inset:0; z-index:0; pointer-events:none; opacity:.35;
+  background-image:linear-gradient(rgba(255,255,255,.03) 1px,transparent 1px),
+                   linear-gradient(90deg,rgba(255,255,255,.03) 1px,transparent 1px);
+  background-size:52px 52px;
+  mask-image:radial-gradient(circle at 50% 0%,#000 30%,transparent 78%);
+}
+body.light{
+  --bg:#eef1f9; --bg-2:#f7f8fd;
+  --panel:rgba(255,255,255,.78); --panel-solid:#fff; --panel-2:rgba(255,255,255,.9);
+  --line:rgba(16,24,48,.09); --line-2:rgba(16,24,48,.16);
+  --txt:#131a2e; --txt-2:#4b5573; --txt-3:#7b86a4;
+  --sh:0 10px 34px -14px rgba(20,30,60,.28);
+}
+body.light::before{opacity:.55}
+body.light::after{opacity:.5}
+
+/* ============================================================
+   TATA LETAK
+   ============================================================ */
+.app{
+  position:relative; z-index:1; height:100dvh; height:100vh;
+  display:grid; grid-template-columns:264px 1fr;
+  max-width:1500px; margin:0 auto;
+}
+.app.tanpa-sidebar{grid-template-columns:1fr}
+
+/* ---------- SIDEBAR ---------- */
+aside{
+  display:flex; flex-direction:column; gap:14px;
+  padding:18px 14px; border-right:1px solid var(--line);
+  background:linear-gradient(180deg,rgba(10,14,28,.55),rgba(10,14,28,.2));
+  backdrop-filter:blur(14px);
+  overflow:hidden;
+}
+body.light aside{background:linear-gradient(180deg,rgba(255,255,255,.6),rgba(255,255,255,.25))}
+
+.brand{display:flex;align-items:center;gap:11px;padding:2px 4px 4px}
+.brand .mark{
+  width:38px;height:38px;border-radius:11px;background:var(--grad);
+  display:grid;place-items:center;flex:0 0 38px;
+  box-shadow:0 8px 22px -8px rgba(124,92,255,.9);
+}
+.brand .mark svg{width:21px;height:21px}
+.brand h1{font-size:16.5px;margin:0;letter-spacing:.2px;line-height:1.15}
+.brand p{margin:2px 0 0;font-size:11px;color:var(--txt-3);letter-spacing:.14em;text-transform:uppercase}
+
+.navbtn{
+  display:flex;align-items:center;gap:10px;width:100%;
+  padding:10px 12px;border-radius:var(--r-sm);
+  background:transparent;border:1px solid transparent;color:var(--txt-2);
+  font:inherit;font-size:13.5px;font-weight:600;cursor:pointer;
+  text-align:left;transition:.16s;
+}
+.navbtn svg{width:16px;height:16px;flex:0 0 16px;opacity:.85}
+.navbtn:hover{background:var(--panel-2);color:var(--txt)}
+.navbtn[aria-current="page"]{
+  background:linear-gradient(135deg,rgba(124,92,255,.22),rgba(34,211,238,.12));
+  border-color:rgba(124,92,255,.4);color:var(--txt);
+}
+.navbtn .badge{margin-left:auto;font-size:10.5px;font-weight:700;color:var(--txt-3);
+  background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:999px;padding:1px 7px}
+
+.side-sec{font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--txt-3);
+  padding:8px 6px 0;font-weight:700}
+
+.poslist{display:flex;flex-direction:column;gap:2px;overflow-y:auto;flex:1;margin:0 -4px;padding:0 4px}
+.poslist::-webkit-scrollbar{width:6px}
+.poslist::-webkit-scrollbar-thumb{background:var(--line-2);border-radius:9px}
+.posbtn{
+  display:flex;align-items:center;gap:9px;width:100%;padding:7px 9px;border-radius:9px;
+  background:transparent;border:none;color:var(--txt-2);font:inherit;font-size:12.8px;
+  cursor:pointer;text-align:left;transition:.14s;
+}
+.posbtn:hover{background:var(--panel-2);color:var(--txt)}
+.posbtn[aria-pressed="true"]{background:rgba(124,92,255,.18);color:var(--txt);
+  box-shadow:inset 0 0 0 1px rgba(124,92,255,.4)}
+.posbtn .em{width:18px;text-align:center;flex:0 0 18px;font-size:13px}
+.posbtn .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+.kartu-status{
+  border:1px solid var(--line);border-radius:var(--r);padding:11px 12px;
+  background:var(--panel);font-size:11.8px;color:var(--txt-2);
+}
+.kartu-status .baris{display:flex;align-items:center;gap:7px;margin-bottom:5px}
+.kartu-status .baris:last-child{margin-bottom:0}
+.dot{width:7px;height:7px;border-radius:50%;flex:0 0 7px;background:var(--txt-3)}
+.dot.ok{background:var(--green);box-shadow:0 0 0 3px rgba(55,227,154,.16)}
+.dot.warn{background:var(--amber);box-shadow:0 0 0 3px rgba(255,200,87,.16)}
+.dot.bad{background:var(--red);box-shadow:0 0 0 3px rgba(255,107,129,.16)}
+.kartu-status b{color:var(--txt);font-weight:600}
+
+/* ---------- AREA UTAMA ---------- */
+main{display:flex;flex-direction:column;min-width:0;position:relative;height:100%}
+
+.topbar{
+  display:flex;align-items:center;gap:10px;
+  padding:12px 18px;border-bottom:1px solid var(--line);
+  background:rgba(9,13,26,.5);backdrop-filter:blur(14px);
+  flex:0 0 auto;
+}
+body.light .topbar{background:rgba(255,255,255,.6)}
+.iconbtn{
+  width:36px;height:36px;border-radius:11px;display:grid;place-items:center;flex:0 0 36px;
+  background:var(--panel);border:1px solid var(--line);color:var(--txt-2);cursor:pointer;transition:.15s;
+}
+.iconbtn:hover{color:var(--txt);border-color:var(--line-2);background:var(--panel-2)}
+.iconbtn svg{width:17px;height:17px}
+.iconbtn.aktif{background:rgba(124,92,255,.2);border-color:rgba(124,92,255,.5);color:var(--txt)}
+
+.judul{min-width:0;flex:1}
+.judul h2{margin:0;font-size:14.5px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.judul .sub{font-size:11.5px;color:var(--txt-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+.chips{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.chip{
+  display:inline-flex;align-items:center;gap:5px;
+  border:1px solid var(--line);background:var(--panel);color:var(--txt-2);
+  border-radius:999px;padding:4px 10px;font-size:11.5px;font-weight:600;white-space:nowrap;
+}
+.chip.hijau{border-color:rgba(55,227,154,.4);color:var(--green);background:rgba(55,227,154,.1)}
+.chip.ungu{border-color:rgba(124,92,255,.42);color:#c3b5ff;background:rgba(124,92,255,.14)}
+body.light .chip.ungu{color:#5a3fd6}
+.chip.merah{border-color:rgba(255,107,129,.42);color:var(--red);background:rgba(255,107,129,.1)}
+
+/* ---------- AREA PESAN ---------- */
+#chatBox{
+  flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;
+  padding:22px 18px 8px;scroll-behavior:smooth;
+}
+#chatBox::-webkit-scrollbar{width:9px}
+#chatBox::-webkit-scrollbar-thumb{background:var(--line-2);border-radius:9px}
+.thread{max-width:820px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+
+.msg{display:flex;gap:11px;align-items:flex-start;animation:masuk .28s ease both}
+@keyframes masuk{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:none}}
+.msg.user{flex-direction:row-reverse}
+.avatar{
+  width:30px;height:30px;border-radius:10px;flex:0 0 30px;display:grid;place-items:center;
+  font-size:12px;font-weight:800;letter-spacing:.02em;
+  background:var(--panel-2);border:1px solid var(--line);color:var(--txt-2);
+}
+.msg.ai .avatar{background:var(--grad);border:none;color:#fff;box-shadow:0 6px 16px -8px rgba(124,92,255,.9)}
+.bubble{
+  max-width:min(100%,660px);border-radius:var(--r);
+  padding:12px 15px;font-size:14.4px;line-height:1.68;
+  background:var(--panel);border:1px solid var(--line);box-shadow:var(--sh);
+  overflow-wrap:anywhere;
+}
+.msg.user .bubble{background:linear-gradient(135deg,rgba(124,92,255,.3),rgba(91,140,255,.2));
+  border-color:rgba(124,92,255,.35)}
+.bubble p{margin:0 0 .72em}
+.bubble p:last-child{margin-bottom:0}
+.bubble h1,.bubble h2,.bubble h3{margin:1em 0 .45em;line-height:1.3}
+.bubble h1{font-size:1.2em} .bubble h2{font-size:1.11em} .bubble h3{font-size:1.03em}
+.bubble ul,.bubble ol{margin:.35em 0 .8em;padding-left:1.35em}
+.bubble li{margin:.22em 0}
+.bubble a{color:var(--cyan);text-decoration:none;border-bottom:1px solid rgba(34,211,238,.35)}
+.bubble a:hover{border-bottom-color:var(--cyan)}
+.bubble code{
+  font-family:var(--mono);font-size:.88em;background:rgba(124,92,255,.16);
+  border:1px solid rgba(124,92,255,.24);border-radius:5px;padding:.1em .38em;
+}
+.bubble blockquote{margin:.6em 0;padding:.2em 0 .2em .9em;border-left:3px solid var(--line-2);color:var(--txt-2)}
+.bubble hr{border:none;border-top:1px solid var(--line);margin:1em 0}
+.bubble table{border-collapse:collapse;width:100%;font-size:.92em;margin:.6em 0;display:block;overflow-x:auto}
+.bubble th,.bubble td{border:1px solid var(--line);padding:6px 9px;text-align:left}
+.bubble th{background:rgba(255,255,255,.04);font-weight:650}
+
+/* blok kode */
+.kode{position:relative;margin:.7em 0;border:1px solid var(--line);border-radius:11px;
+  overflow:hidden;background:rgba(4,7,16,.72)}
+body.light .kode{background:rgba(20,28,52,.94)}
+.kode header{display:flex;align-items:center;gap:8px;padding:6px 10px;
+  background:rgba(255,255,255,.045);border-bottom:1px solid var(--line)}
+.kode header span{font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--txt-3);font-weight:700}
+.kode header button{
+  margin-left:auto;background:transparent;border:1px solid var(--line);color:var(--txt-2);
+  border-radius:7px;padding:2px 9px;font:inherit;font-size:11px;font-weight:600;cursor:pointer;transition:.14s;
+}
+.kode header button:hover{color:var(--txt);border-color:var(--line-2)}
+.kode pre{margin:0;padding:11px 13px;overflow-x:auto;font-family:var(--mono);font-size:12.8px;line-height:1.62}
+.bubble .kode{margin:.75em 0}
+.kode pre::-webkit-scrollbar{height:7px}
+.kode pre::-webkit-scrollbar-thumb{background:var(--line-2);border-radius:9px}
+
+.meta{
+  display:flex;flex-wrap:wrap;gap:5px 10px;margin-top:9px;padding-top:8px;
+  border-top:1px dashed var(--line);font-family:var(--mono);font-size:10.8px;color:var(--txt-3);
+}
+.meta b{color:var(--txt-2);font-weight:600}
+
+/* mengetik */
+.typing{display:inline-flex;gap:4px;align-items:center;height:1.1em}
+.typing i{width:6px;height:6px;border-radius:50%;background:var(--txt-3);animation:pulse 1.25s infinite}
+.typing i:nth-child(2){animation-delay:.16s}
+.typing i:nth-child(3){animation-delay:.32s}
+@keyframes pulse{0%,60%,100%{opacity:.28;transform:translateY(0)}30%{opacity:1;transform:translateY(-3px)}}
+
+/* ---------- LAYAR AWAL ---------- */
+.awal{max-width:760px;margin:0 auto;padding:5vh 0 0;text-align:center}
+.awal .lambang{
+  width:62px;height:62px;border-radius:19px;margin:0 auto 16px;background:var(--grad);
+  display:grid;place-items:center;box-shadow:0 20px 50px -18px rgba(124,92,255,.95);
+}
+.awal .lambang svg{width:32px;height:32px}
+.awal h2{margin:0 0 7px;font-size:clamp(21px,4.4vw,29px);line-height:1.2;letter-spacing:-.4px}
+.awal h2 em{font-style:normal;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.awal p{margin:0 auto;max-width:48ch;color:var(--txt-2);font-size:13.6px}
+.saran{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:9px;margin-top:24px;text-align:left}
+.saran button{
+  display:flex;gap:10px;align-items:flex-start;padding:11px 13px;border-radius:12px;
+  background:var(--panel);border:1px solid var(--line);color:var(--txt-2);
+  font:inherit;font-size:12.9px;cursor:pointer;transition:.16s;text-align:left;line-height:1.45;
+}
+.saran button:hover{border-color:rgba(124,92,255,.45);background:var(--panel-2);transform:translateY(-1px)}
+.saran button .em{font-size:15px;line-height:1.25;flex:0 0 auto}
+.saran button b{display:block;color:var(--txt);font-size:12.9px;font-weight:650;margin-bottom:1px}
+
+/* ---------- KOMPOSER ---------- */
+.komposer{flex:0 0 auto;padding:10px 18px calc(14px + var(--safe-b));}
+.komposer .dalam{max-width:820px;margin:0 auto}
+.toolbar{display:flex;gap:6px;margin-bottom:7px;flex-wrap:wrap;align-items:center}
+.tgl{
+  display:inline-flex;align-items:center;gap:6px;
+  border:1px solid var(--line);background:var(--panel);color:var(--txt-3);
+  border-radius:999px;padding:4px 11px;font:inherit;font-size:11.6px;font-weight:650;
+  cursor:pointer;transition:.15s;white-space:nowrap;
+}
+.tgl:hover{color:var(--txt-2);border-color:var(--line-2)}
+.tgl[aria-pressed="true"]{
+  background:linear-gradient(135deg,rgba(124,92,255,.32),rgba(34,211,238,.16));
+  border-color:rgba(124,92,255,.55);color:#fff;
+}
+body.light .tgl[aria-pressed="true"]{color:#3b2a9e}
+.tgl .lampu{width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.5}
+.tgl[aria-pressed="true"] .lampu{opacity:1;box-shadow:0 0 8px currentColor}
+.toolbar .kanan{margin-left:auto;display:flex;gap:6px;align-items:center}
+
+.kotak{
+  display:flex;align-items:flex-end;gap:9px;
+  background:var(--panel);border:1px solid var(--line-2);border-radius:var(--r-lg);
+  padding:9px 9px 9px 14px;box-shadow:var(--sh);
+  transition:border-color .18s,box-shadow .18s;
+}
+.kotak:focus-within{border-color:rgba(124,92,255,.6);box-shadow:var(--sh-glow)}
+.kotak textarea{
+  flex:1;min-width:0;resize:none;border:none;outline:none;background:transparent;color:var(--txt);
+  font:inherit;font-size:14.6px;line-height:1.55;padding:6px 0;
+  height:calc(1.55em + 12px);max-height:170px;overflow-y:auto;
+}
+.kotak textarea::placeholder{color:var(--txt-3)}
+.kirim{
+  width:40px;height:40px;flex:0 0 40px;border-radius:13px;border:none;cursor:pointer;
+  background:var(--grad);color:#fff;display:grid;place-items:center;
+  box-shadow:0 8px 22px -10px rgba(124,92,255,.95);transition:.16s;
+}
+.kirim:hover:not(:disabled){transform:translateY(-1px) scale(1.03)}
+.kirim:disabled{opacity:.4;cursor:default;box-shadow:none}
+.kirim svg{width:18px;height:18px}
+.kirim.stop{background:linear-gradient(135deg,var(--red),#c0455c)}
+
+.bawah-kotak{display:flex;gap:8px;align-items:center;margin-top:7px;font-size:11px;color:var(--txt-3)}
+.bawah-kotak .kanan{margin-left:auto}
+
+/* ---------- PANEL MODEL / LINEUP ---------- */
+.panel-page{flex:1;min-height:0;overflow-y:auto;padding:20px 18px 40px}
+.panel-page::-webkit-scrollbar{width:9px}
+.panel-page::-webkit-scrollbar-thumb{background:var(--line-2);border-radius:9px}
+.panel-dalam{max-width:960px;margin:0 auto}
+.panel-dalam h2{margin:0 0 4px;font-size:19px}
+.panel-dalam .ket{margin:0 0 18px;color:var(--txt-2);font-size:13px}
+
+.kisi{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:12px}
+.kartu{
+  background:var(--panel);border:1px solid var(--line);border-radius:var(--r);
+  padding:13px 14px;box-shadow:var(--sh);
+}
+.kartu .kepala{display:flex;align-items:center;gap:8px;margin-bottom:3px}
+.kartu .kepala .em{font-size:15px}
+.kartu .kepala b{font-size:13.4px;flex:1}
+.kartu .kepala .n{font-size:10.5px;color:var(--txt-3);font-family:var(--mono)}
+.kartu .alasan{margin:0 0 9px;font-size:11.8px;color:var(--txt-3);line-height:1.45}
+.daftar-model{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:3px}
+.daftar-model li{
+  display:flex;align-items:center;gap:7px;padding:5px 8px;border-radius:8px;
+  background:rgba(255,255,255,.03);font-family:var(--mono);font-size:11.4px;
+  border:1px solid transparent;
+}
+.daftar-model li.utama{background:rgba(124,92,255,.14);border-color:rgba(124,92,255,.3)}
+.daftar-model li.hilang{opacity:.5}
+.daftar-model li.hilang .nm{text-decoration:line-through}
+.daftar-model .rk{width:16px;flex:0 0 16px;text-align:center;color:var(--txt-3);font-size:10px}
+.daftar-model .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tag{font-size:9.5px;padding:0 5px;border-radius:4px;font-weight:700;letter-spacing:.02em;flex:0 0 auto}
+.tag.g{background:rgba(55,227,154,.15);color:var(--green);border:1px solid rgba(55,227,154,.3)}
+.tag.x{background:rgba(255,107,129,.13);color:var(--red);border:1px solid rgba(255,107,129,.3)}
+
+/* ---------- RESPONSIF ---------- */
+.pembungkus-sidebar{display:contents}
+.hamburger{display:none}
+.scrim{display:none}
+
+@media (max-width:900px){
+  .app{grid-template-columns:1fr}
+  .pembungkus-sidebar{
+    display:block;position:fixed;inset:0 auto 0 0;width:272px;z-index:60;
+    transform:translateX(-104%);transition:transform .26s cubic-bezier(.4,0,.2,1);
+  }
+  .pembungkus-sidebar.buka{transform:none}
+  aside{height:100%;border-right:1px solid var(--line-2);background:var(--panel-solid)}
+  .scrim{
+    display:block;position:fixed;inset:0;z-index:55;background:rgba(3,6,14,.62);
+    opacity:0;pointer-events:none;transition:opacity .24s;backdrop-filter:blur(2px);
+  }
+  .scrim.tampil{opacity:1;pointer-events:auto}
+  .hamburger{display:grid}
+  .topbar{padding:10px 12px}
+  .chips{display:none}
+  #chatBox{padding:16px 12px 6px}
+  .komposer{padding:8px 12px calc(10px + var(--safe-b))}
+  .bubble{font-size:14.2px}
+  .awal{padding-top:2vh}
+  .saran{grid-template-columns:1fr}
+  .panel-page{padding:16px 12px 30px}
+  .kisi{grid-template-columns:1fr}
+}
+@media (max-width:400px){
+  .brand h1{font-size:15px}
+  .judul .sub{display:none}
+}
+@media (prefers-reduced-motion:reduce){
+  *{animation-duration:.01ms!important;transition-duration:.01ms!important}
+}
+</style>
+</head>
+<body>
+
+<div class="app" id="app">
+
+  <!-- ============ SIDEBAR ============ -->
+  <div class="pembungkus-sidebar" id="sidebarWrap">
+    <aside>
+      <div class="brand">
+        <div class="mark">
+          <svg viewBox="0 0 64 64" fill="none" aria-hidden="true">
+            <path d="M20 46 L32 18 L44 46" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="32" cy="50" r="3.2" fill="#fff"/>
+          </svg>
+        </div>
+        <div>
+          <h1>ALMAR IQ</h1>
+          <p>Verified AI</p>
+        </div>
+      </div>
+
+      <button class="navbtn" id="baruBtn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+        Obrolan baru
+      </button>
+      <button class="navbtn" data-view="chat" aria-current="page">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 8.6 8.6 0 0 1-3.8-.9L3 21l1.9-5.2A8.4 8.4 0 0 1 12 3a8.4 8.4 0 0 1 9 8.5z"/></svg>
+        Obrolan
+      </button>
+      <button class="navbtn" data-view="model">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+        Model &amp; lineup
+        <span class="badge" id="badgeModel">—</span>
+      </button>
+
+      <div class="side-sec">Posisi</div>
+      <div class="poslist" id="poslist">
+        <button class="posbtn" data-pos="" aria-pressed="true">
+          <span class="em">✦</span><span class="nm">Deteksi otomatis</span>
+        </button>
+      </div>
+
+      <div class="kartu-status" id="statusBox">
+        <div class="baris"><span class="dot" id="dotStatus"></span><span id="statusTxt">Menghubungkan…</span></div>
+        <div class="baris" style="color:var(--txt-3)"><span id="statusKet">—</span></div>
+      </div>
+    </aside>
+  </div>
+  <div class="scrim" id="scrim"></div>
+
+  <!-- ============ MAIN ============ -->
+  <main>
+    <div class="topbar">
+      <button class="iconbtn hamburger" id="btnMenu" aria-label="Buka menu">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
+      <div class="judul">
+        <h2 id="judulUtama">Obrolan baru</h2>
+        <div class="sub" id="judulSub">Pilih posisi atau biarkan otomatis</div>
+      </div>
+      <div class="chips" id="chips">
+        <span class="chip ungu" id="chipProvider">memuat…</span>
+        <span class="chip" id="chipSlot">—</span>
+      </div>
+      <button class="iconbtn" id="btnTema" aria-label="Ganti tema">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+      </button>
+    </div>
+
+    <!-- ---- TAMPILAN OBROLAN ---- -->
+    <section id="viewChat" style="display:flex;flex-direction:column;flex:1;min-height:0">
+      <div id="chatBox">
+        <div class="thread" id="thread">
+          <div class="awal" id="awal">
+            <div class="lambang">
+              <svg viewBox="0 0 64 64" fill="none" aria-hidden="true">
+                <path d="M20 46 L32 18 L44 46" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+                <circle cx="32" cy="50" r="3.2" fill="#fff"/>
+              </svg>
+            </div>
+            <h2>Halo, saya <em>ALMAR IQ</em></h2>
+            <p>11 posisi, satu key. Kalau satu model gagal, server pindah sendiri ke model berikutnya — kamu tidak perlu tahu.</p>
+            <div class="saran" id="saran"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="komposer">
+        <div class="dalam">
+          <div class="toolbar">
+            <button class="tgl" data-mode="general" aria-pressed="true"><span class="lampu"></span>General</button>
+            <button class="tgl" data-mode="coding" aria-pressed="false"><span class="lampu"></span>Coding</button>
+            <button class="tgl" id="tglThink" aria-pressed="false"><span class="lampu"></span>Think</button>
+            <button class="tgl" id="tglDetail" aria-pressed="false"><span class="lampu"></span>Detail</button>
+            <div class="kanan">
+              <button class="tgl" id="btnKalk" title="Kalkulator">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 8h8M8 13h2M14 13h2M8 17h2M14 17h2"/></svg>
+                Kalkulator
+              </button>
+            </div>
+          </div>
+          <div class="kotak">
+            <textarea id="input" rows="1" placeholder="Tulis pertanyaan… (Enter kirim, Shift+Enter baris baru)"></textarea>
+            <button class="kirim" id="btnKirim" aria-label="Kirim">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15M13 6l6 6-6 6"/></svg>
+            </button>
+          </div>
+          <div class="bawah-kotak">
+            <span id="ketBawah">Siap</span>
+            <span class="kanan" id="posAktif">Auto</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ---- TAMPILAN MODEL ---- -->
+    <section id="viewModel" class="panel-page" style="display:none">
+      <div class="panel-dalam">
+        <h2>Model &amp; lineup</h2>
+        <p class="ket" id="ketModel">Memuat katalog dari gateway…</p>
+        <div id="kisiModel" class="kisi"></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+/* ============================================================
+   0. UTIL
+   ============================================================ */
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+const state = {
+  pos: "",
+  mode: "general",
+  think: false,
+  detail: false,
+  pesan: [],
+  sibuk: false,
+  provider: null,
+  health: null,
+  lineup: null,
+  katalog: null,
+};
+
+/* ============================================================
+   1. MARKDOWN MINI (aman: escape dulu, baru format)
+   ============================================================ */
+function md(teks) {
+  const blok = [];
+  let t = String(teks).replace(/\r\n/g, "\n");
+
+  // simpan blok kode dulu
+  t = t.replace(/```([\w+-]*)\n?([\s\S]*?)```/g, (_, lang, isi) => {
+    const i = blok.length;
+    blok.push({ lang: (lang || "").trim(), isi: isi.replace(/\n$/, "") });
+    return `\u0000KODE${i}\u0000`;
+  });
+
+  t = esc(t);
+
+  // inline code
+  t = t.replace(/`([^`\n]+)`/g, "<code>$1</code>");
+  // bold + italic
+  t = t.replace(/\*\*([^*\n]+)\*\*/g, "<strong>$1</strong>");
+  t = t.replace(/(^|[\s(])\*([^*\n]+)\*/g, "$1<em>$2</em>");
+  // tautan
+  t = t.replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
+
+  // tabel sederhana
+  t = t.replace(/^(\|.+\|\n\|[\s:|-]+\|\n(?:\|.*\|\n?)*)/gm, (blok2) => {
+    const baris = blok2.trim().split("\n").filter(Boolean);
+    if (baris.length < 2) return blok2;
+    const sel = (r) => r.replace(/^\||\|$/g, "").split("|").map((c) => c.trim());
+    const head = sel(baris[0]);
+    const body = baris.slice(2).map(sel);
+    return (
+      "<table><thead><tr>" + head.map((c) => `<th>${c}</th>`).join("") + "</tr></thead><tbody>" +
+      body.map((r) => "<tr>" + r.map((c) => `<td>${c}</td>`).join("") + "</tr>").join("") +
+      "</tbody></table>"
+    );
+  });
+
+  // heading
+  t = t.replace(/^###### (.+)$/gm, "<h3>$1</h3>")
+       .replace(/^### (.+)$/gm, "<h3>$1</h3>")
+       .replace(/^## (.+)$/gm, "<h2>$1</h2>")
+       .replace(/^# (.+)$/gm, "<h1>$1</h1>");
+  // kutipan
+  t = t.replace(/^&gt; (.+)$/gm, "<blockquote>$1</blockquote>");
+  // garis
+  t = t.replace(/^(---|\*\*\*)$/gm, "<hr>");
+
+  // daftar
+  t = t.replace(/(?:^|\n)((?:[-*+] .*(?:\n|$))+)/g, (m, isi) => {
+    const li = isi.trim().split("\n").map((l) => l.replace(/^[-*+] /, "").trim())
+      .filter((x) => x !== "").map((x) => `<li>${x}</li>`).join("");
+    return `\n<ul>${li}</ul>`;
+  });
+  t = t.replace(/(?:^|\n)((?:\d+\. .*(?:\n|$))+)/g, (m, isi) => {
+    const li = isi.trim().split("\n").map((l) => l.replace(/^\d+\.\s*/, "").trim())
+      .filter((x) => x !== "").map((x) => `<li>${x}</li>`).join("");
+    return `\n<ol>${li}</ol>`;
+  });
+
+  // paragraf
+  t = t.split(/\n{2,}/).map((p) => {
+    const s = p.trim();
+    if (!s) return "";
+    if (/^<(h[1-3]|ul|ol|table|blockquote|hr|pre)/.test(s)) return s;
+    if (/^\u0000KODE\d+\u0000$/.test(s)) return s;
+    return `<p>${s.replace(/\n/g, "<br>")}</p>`;
+  }).join("\n");
+
+  // pasang balik blok kode
+  t = t.replace(/\u0000KODE(\d+)\u0000/g, (_, i) => {
+    const b = blok[Number(i)];
+    if (!b) return "";
+    const lang = b.lang || "kode";
+    return `<div class="kode"><header><span>${esc(lang)}</span><button class="salin" type="button">Salin</button></header><pre><code>${esc(b.isi)}</code></pre></div>`;
+  });
+
+  return t;
+}
+
+/* ============================================================
+   2. TEMA
+   ============================================================ */
+function pasangTema(t) {
+  document.body.classList.toggle("light", t === "light");
+  try { localStorage.setItem("almar_tema", t); } catch {}
+}
+(function initTema() {
+  let t = "dark";
+  try { t = localStorage.getItem("almar_tema") || "dark"; } catch {}
+  pasangTema(t);
+})();
+$("#btnTema").onclick = () => pasangTema(document.body.classList.contains("light") ? "dark" : "light");
+
+/* ============================================================
+   3. SIDEBAR MOBILE
+   ============================================================ */
+const sidebar = $("#sidebarWrap");
+const scrim = $("#scrim");
+function bukaSidebar(v) {
+  sidebar.classList.toggle("buka", v);
+  scrim.classList.toggle("tampil", v);
+}
+$("#btnMenu").onclick = () => bukaSidebar(!sidebar.classList.contains("buka"));
+scrim.onclick = () => bukaSidebar(false);
+
+/* ============================================================
+   4. RENDER PESAN
+   ============================================================ */
+const thread = $("#thread");
+const awal = $("#awal");
+const chatBox = $("#chatBox");
+
+function hapusAwal() { if (awal && awal.parentNode) awal.remove(); }
+
+function tambahPesan(role, isi, meta) {
+  hapusAwal();
+  const wrap = document.createElement("div");
+  wrap.className = "msg " + (role === "user" ? "user" : "ai");
+  const av = role === "user" ? "K" : "A";
+  const metaHtml = meta ? `<div class="meta">${meta}</div>` : "";
+  wrap.innerHTML =
+    `<div class="avatar">${av}</div>
+     <div class="bubble">${role === "user" ? `<p>${esc(isi).replace(/\n/g, "<br>")}</p>` : md(isi)}${metaHtml}</div>`;
+  thread.appendChild(wrap);
+  gulirBawah();
+  return wrap;
+}
+
+function gulirBawah() {
+  requestAnimationFrame(() => { chatBox.scrollTop = chatBox.scrollHeight; });
+}
+
+function tampilkanSibuk() {
+  hapusAwal();
+  const wrap = document.createElement("div");
+  wrap.className = "msg ai";
+  wrap.id = "sedangProses";
+  wrap.innerHTML = `<div class="avatar">A</div><div class="bubble"><span style="opacity:.7">Memproses</span> <span class="typing"><i></i><i></i><i></i></span></div>`;
+  thread.appendChild(wrap);
+  gulirBawah();
+}
+function hapusSibuk() { const e = $("#sedangProses"); if (e) e.remove(); }
+
+/* tombol salin untuk blok kode */
+thread.addEventListener("click", async (e) => {
+  const btn = e.target.closest(".salin");
+  if (!btn) return;
+  const pre = btn.closest(".kode")?.querySelector("pre");
+  if (!pre) return;
+  try {
+    await navigator.clipboard.writeText(pre.innerText);
+    btn.textContent = "Tersalin";
+  } catch {
+    btn.textContent = "Gagal";
+  }
+  setTimeout(() => { btn.textContent = "Salin"; }, 1400);
+});
+
+/* ============================================================
+   5. INIT: HEALTH + LINEUP
+   ============================================================ */
+const EM = {
+  kapten: "🎖️", otak: "🧠", tangan: "💻", pencari: "🔎", mata: "👁️",
+  penulis: "✍️", dayung: "🛶", kilat: "⚡", sapu: "🧹", gudang: "📦", pengganti: "🛟",
+};
+
+function setStatus(tipe, teks, ket) {
+  const dot = $("#dotStatus");
+  dot.className = "dot " + (tipe || "");
+  $("#statusTxt").textContent = teks;
+  $("#statusKet").textContent = ket || "";
+}
+
+async function init() {
+  try {
+    const h = await (await fetch("/api/health")).json();
+    state.health = h;
+    state.provider = h.provider;
+
+    $("#chipProvider").textContent = `${h.provider.label}`;
+    $("#chipSlot").textContent = `${h.slots} slot · ${h.positions} posisi`;
+    $("#badgeModel").textContent = h.slots;
+
+    if (h.apiConfigured) {
+      setStatus("ok", `${h.provider.label} siap`, `${h.slots} slot model · ${h.positions} posisi`);
+      $("#ketBawah").textContent = "Siap";
+    } else {
+      setStatus("bad", "Key belum diisi", `jalankan: npm run setup`);
+      $("#ketBawah").textContent = "Key belum diisi — jalankan npm run setup";
+    }
+  } catch {
+    setStatus("bad", "Server tidak menjawab", "cek npm start");
+    $("#chipProvider").textContent = "offline";
+    $("#ketBawah").textContent = "Server offline";
+  }
+
+  try {
+    const l = await (await fetch("/api/lineup")).json();
+    state.lineup = l;
+    const list = $("#poslist");
+    for (const p of l.positions) {
+      const b = document.createElement("button");
+      b.className = "posbtn";
+      b.dataset.pos = p.key;
+      b.setAttribute("aria-pressed", "false");
+      b.innerHTML = `<span class="em">${EM[p.key] || "•"}</span><span class="nm">${esc(p.label.split(" · ")[0])}</span>`;
+      list.appendChild(b);
+    }
+  } catch {}
+}
+
+/* pilih posisi */
+$("#poslist").addEventListener("click", (e) => {
+  const b = e.target.closest(".posbtn");
+  if (!b) return;
+  state.pos = b.dataset.pos;
+  document.querySelectorAll(".posbtn").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+  const nama = b.querySelector(".nm").textContent;
+  $("#posAktif").textContent = state.pos ? nama : "Auto";
+  $("#judulSub").textContent = state.pos ? `Posisi: ${nama}` : "Pilih posisi atau biarkan otomatis";
+  bukaSidebar(false);
+});
+
+/* mode / toggles */
+document.querySelectorAll("[data-mode]").forEach((b) => {
+  b.onclick = () => {
+    state.mode = b.dataset.mode;
+    document.querySelectorAll("[data-mode]").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+  };
+});
+$("#tglThink").onclick = (e) => {
+  state.think = !state.think;
+  e.currentTarget.setAttribute("aria-pressed", String(state.think));
+};
+$("#tglDetail").onclick = (e) => {
+  state.detail = !state.detail;
+  e.currentTarget.setAttribute("aria-pressed", String(state.detail));
+};
+
+/* ============================================================
+   6. KIRIM PESAN
+   ============================================================ */
+const input = $("#input");
+const btnKirim = $("#btnKirim");
+let pembatal = null;
+
+function aturTinggi() {
+  input.style.height = "auto";
+  const perlu = Math.min(input.scrollHeight, 170);
+  input.style.height = perlu + "px";
+  input.style.overflowY = input.scrollHeight > 170 ? "auto" : "hidden";
+}
+input.addEventListener("input", aturTinggi);
+input.addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
+    e.preventDefault();
+    kirim();
+  }
+});
+
+function saran(teks) {
+  input.value = teks;
+  aturTinggi();
+  kirim();
+}
+
+const SARAN = [
+  { em: "🧠", t: "Jelaskan cara kerja API key", p: "Jelaskan dengan bahasa sederhana: kenapa API key tidak boleh ditaruh di JavaScript frontend?" },
+  { em: "💻", t: "Cari bug di kode saya", p: "Periksa kode berikut dan tunjukkan bug-nya:\n\n```js\nfunction total(items) {\n  let t = 0;\n  for (let i = 0; i <= items.length; i++) t += items[i].harga;\n  return t;\n}\n```" },
+  { em: "✍️", t: "Rapikan tulisan", p: "Rapikan dan ringkas paragraf ini tanpa mengubah maknanya:\n\n" },
+  { em: "📐", t: "Hitung langkah demi langkah", p: "Hitung 18% dari 4.750.000 dan tunjukkan langkahnya." },
+];
+$("#saran").innerHTML = SARAN.map(
+  (s) => `<button type="button" data-p="${esc(s.p)}"><span class="em">${s.em}</span><span><b>${esc(s.t)}</b>${esc(s.p.split("\n")[0].slice(0, 46))}…</span></button>`
+).join("");
+$("#saran").addEventListener("click", (e) => {
+  const b = e.target.closest("button[data-p]");
+  if (b) saran(b.dataset.p);
+});
+
+async function kirim() {
+  if (state.sibuk) { pembatal?.abort(); return; }
+
+  const teks = input.value.trim();
+  if (!teks) { input.focus(); return; }
+
+  input.value = "";
+  aturTinggi();
+  state.sibuk = true;
+  btnKirim.classList.add("stop");
+  btnKirim.innerHTML = '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="7" y="7" width="10" height="10" rx="2"/></svg>';
+  $("#ketBawah").textContent = "Mencoba rantai model…";
+
+  tambahPesan("user", teks);
+  state.pesan.push({ role: "user", content: teks });
+  tampilkanSibuk();
+
+  const mulai = Date.now();
+  pembatal = new AbortController();
+  const jam = setTimeout(() => pembatal.abort(), 75000);
+
+  try {
+    const r = await fetch("/api/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        messages: state.pesan.slice(-16),
+        position: state.pos || undefined,
+        mode: state.mode,
+        think: state.think,
+        detail: state.detail,
+      }),
+      signal: pembatal.signal,
+    });
+    const j = await r.json().catch(() => ({}));
+    hapusSibuk();
+
+    if (!r.ok) {
+      const m = j.error || `Server ${r.status}`;
+      tambahPesan("ai", `**Gagal.** ${m}`);
+      state.pesan.pop();
+      $("#ketBawah").textContent = "Gagal";
+      return;
+    }
+
+    const m = j.meta || {};
+    state.pesan.push({ role: "assistant", content: j.answer });
+    tambahPesan(
+      "ai",
+      j.answer,
+      `<span>posisi <b>${esc(m.position || "-")}</b></span>` +
+      `<span>slot <b>${m.slot ?? "-"}</b></span>` +
+      `<span>model <b>${esc(m.model || "-")}</b></span>` +
+      `<span><b>${((Date.now() - mulai) / 1000).toFixed(1)}s</b></span>` +
+      (m.gratis ? `<span style="color:var(--green)">$0</span>` : "")
+    );
+
+    if (state.pesan.length === 2) {
+      $("#judulUtama").textContent = teks.length > 42 ? teks.slice(0, 42) + "…" : teks;
+    }
+    $("#ketBawah").textContent = "Siap";
+  } catch (e) {
+    hapusSibuk();
+    if (e.name === "AbortError") {
+      tambahPesan("ai", "_Dihentikan._ Permintaan dibatalkan.");
+    } else {
+      tambahPesan("ai", "**Gagal terhubung.** Pastikan server `npm start` masih jalan.");
+    }
+    state.pesan.pop();
+    $("#ketBawah").textContent = "Siap";
+  } finally {
+    clearTimeout(jam);
+    state.sibuk = false;
+    pembatal = null;
+    btnKirim.classList.remove("stop");
+    btnKirim.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15M13 6l6 6-6 6"/></svg>';
+    input.focus();
+  }
+}
+btnKirim.onclick = kirim;
+
+/* obrolan baru */
+$("#baruBtn").onclick = () => {
+  state.pesan = [];
+  thread.innerHTML = "";
+  thread.appendChild(awal);
+  $("#judulUtama").textContent = "Obrolan baru";
+  $("#judulSub").textContent = "Pilih posisi atau biarkan otomatis";
+  $("#ketBawah").textContent = "Siap";
+  bukaSidebar(false);
+  input.focus();
+};
+
+
+/* kalkulator */
+$("#btnKalk").onclick = async () => {
+  const expr = prompt("Ekspresi (angka & operator saja):", "3*17-8");
+  if (!expr) return;
+  try {
+    const r = await fetch("/api/calculate", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ expression: expr }),
+    });
+    const j = await r.json();
+    hapusAwal();
+    tambahPesan("ai", j.value !== undefined ? `\`${expr}\` = **${j.value}**` : `Gagal: ${j.error}`);
+  } catch {
+    tambahPesan("ai", "Kalkulator tidak bisa dihubungi.");
+  }
+};
+
+/* ============================================================
+   7. TAMPILAN MODEL
+   ============================================================ */
+let viewSekarang = "chat";
+function gantiView(v) {
+  viewSekarang = v;
+  $("#viewChat").style.display = v === "chat" ? "flex" : "none";
+  $("#viewModel").style.display = v === "model" ? "block" : "none";
+  document.querySelectorAll("[data-view]").forEach((b) =>
+    b.setAttribute("aria-current", String(b.dataset.view === v) === "true" ? "page" : "false")
+  );
+  if (v === "model") muatModel();
+  bukaSidebar(false);
+}
+document.querySelectorAll("[data-view]").forEach((b) => { b.onclick = () => gantiView(b.dataset.view); });
+
+async function muatModel() {
+  const kisi = $("#kisiModel");
+  const ket = $("#ketModel");
+  kisi.innerHTML = `<div class="kartu">Memuat…</div>`;
+  ket.textContent = "Membaca katalog dari gateway…";
+
+  let l = state.lineup;
+  let k = null;
+  try { k = await (await fetch("/api/models")).json(); } catch {}
+
+  if (!l) {
+    try { l = await (await fetch("/api/lineup")).json(); state.lineup = l; } catch {}
+  }
+  if (!l) { ket.textContent = "Gagal membaca lineup dari server."; return; }
+
+  const ada = k?.ids ? new Set(k.ids) : null;
+  if (k?.error) {
+    ket.innerHTML = `Katalog tidak bisa dibaca (<b>${esc(k.error)}</b>). Daftar di bawah tetap dari lineup lokal.`;
+  } else if (ada) {
+    ket.innerHTML = `Gateway mengembalikan <b>${k.total}</b> model · lineup cocok <b>${k.lineupCocok}/${k.lineupTotal}</b>`;
+  } else {
+    ket.textContent = "Daftar dari lineup lokal (katalog gateway tidak tersedia).";
+  }
+
+  kisi.innerHTML = l.positions.map((p) => {
+    const li = p.models.map((m) => {
+      const hilang = ada ? !ada.has(m.model) : false;
+      return `<li class="${m.slot === 1 ? "utama" : ""} ${hilang ? "hilang" : ""}">
+        <span class="rk">${m.slot}</span>
+        <span class="nm">${esc(m.model)}</span>
+        ${m.gratis ? '<span class="tag g">$0</span>' : ""}
+        ${hilang ? '<span class="tag x">404</span>' : ""}
+      </li>`;
+    }).join("");
+    return `<div class="kartu">
+      <div class="kepala"><span class="em">${EM[p.key] || "•"}</span><b>${esc(p.label)}</b><span class="n">${p.models.length}</span></div>
+      <p class="alasan">${esc(p.alasan || "")}</p>
+      <ul class="daftar-model">${li}</ul>
+    </div>`;
+  }).join("");
+}
+
+/* ============================================================
+   8. URL VIEW
+   ============================================================ */
+(function initView() {
+  const p = location.pathname.replace(/\/$/, "");
+  if (p === "/models" || p === "/lineup") gantiView("model");
+})();
+
+init();
+aturTinggi();
+requestAnimationFrame(() => input.focus());
+</script>
+</body>
+</html>
