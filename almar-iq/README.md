@@ -1,54 +1,88 @@
 # ALMAR IQ — Verified AI
 
-Asisten AI dengan **satu API key, satu provider**: [Experiential Labs](https://platform.experientiallabs.ai/access).
-Satu key `xpl_...` membuka **1.200+ model** lewat gateway OpenAI-compatible.
+Asisten AI dengan **satu API key, satu gateway**. Semua gateway OpenAI-compatible,
+jadi cukup ganti `baseURL` + key:
+
+| Provider | Base URL | Key | Catatan |
+|---|---|---|---|
+| **freeLLMAPI** | `http://127.0.0.1:3001/v1` | `freellmapi-…` | 485 model $0, jalan lokal di HP, tanpa kartu |
+| **OpenRouter** | `https://openrouter.ai/api/v1` | `sk-or-v1-…` | model `:free` tanpa kartu · 20 req/menit |
+| **Kilo AI Gateway** | `https://ai-gateway.kilo.ai/api/v1` | `kilo-…` | 380+ model · 200 req/jam |
+| **Vercel AI Gateway** | `https://ai-gateway.vercel.sh/v1` | `AI_GATEWAY_API_KEY` | $5 kredit/bulan, **wajib kartu** |
+| **Experiential Labs** | `https://api.experientiallabs.ai/v1` | `xpl_…` | 1.200+ model, model $0 butuh verifikasi kartu |
 
 Kalau satu model gagal, limit, atau balas kosong, server otomatis turun ke model
 berikutnya di posisi yang sama. Pengguna tidak melihat error selama masih ada satu yang hidup.
 
 ```bash
 npm install
-npm run setup        →  pasang API key (input tersembunyi)
+npm run setup        →  pilih provider + pasang API key (input tersembunyi)
+npm run check        →  cek key + tes satu model per posisi
+npm run models       →  lihat id model yang BENAR-BENAR ada di provider itu
 npm start            →  http://localhost:3000   (UI Lumina Nexus langsung tampil)
-npm run check        →  cek key + tes model mana yang hidup
 ```
 
-**Pakai di HP Android (Termux)?** Ada panduan dari nol:
-[`PANDUAN-TERMUX.md`](PANDUAN-TERMUX.md) — atau langsung:
-
-```bash
-curl -fsSL https://raw.githubusercontent.com/pratamadamar1305-dev/Almar-IQ-/arena/56ee0aef-almar-iq/install-termux.sh -o install-termux.sh && bash install-termux.sh
-```
+**Pakai di HP Android (Termux)?** Panduan dari nol: [`PANDUAN-TERMUX.md`](PANDUAN-TERMUX.md)
 
 ---
 
-## 1. Ambil key (sekali saja, 2 menit)
+## 1. Pilih provider
 
-1. Buka **https://platform.experientiallabs.ai/access**
-2. Daftar — bisa pakai Google atau GitHub
-3. Buat key di **https://platform.experientiallabs.ai/settings/api-keys**
-4. Key-nya berawalan **`xpl_`** dan **cuma ditampilkan sekali** — langsung salin
+Semua konfigurasi ada di satu file: **`providers.mjs`**. Provider dipilih urutan ini:
 
-### Batas paket Free (angka resmi)
+1. `PROVIDER=…` di `.env` (paling jelas)
+2. kalau tidak diisi, dikenali otomatis dari bentuk key
+   (`xpl_…` → Experiential, `freellmapi-…` → freeLLMAPI, `sk-or-…` → OpenRouter, `kilo-…` → Kilo)
+3. kalau tetap ragu → Experiential Labs
 
-| Hal | Free |
-|---|---|
-| Model inti $0 | **3 saja**: `gpt-6-luna`, `deepseek-v4.1-flash-1017`, `clef` |
-| Token harian | **1.000.000** token (input + output digabung), dipakai **bersama** ketiga model itu |
-| Reset | **00:00 UTC** = **07:00 WIB** |
-| Batas per model | **10 permintaan/menit** · **250.000 token/menit** (per model) |
-| Batas global akun | **240 permintaan/menit** · **4.000.000 token/menit** (semua model) |
-| Model lain (1.225 sisanya) | bayar per token dari saldo kredit — **tidak** kena batas harian Free |
-| Kredit bulanan | **tidak ada** (Rp0 saldo) |
+`<NAMA>_BASE_URL` bisa menimpa alamat, misal `FREELMAPI_BASE_URL=http://192.168.1.10:3001/v1`
+kalau freeLLMAPI jalan di perangkat lain.
 
-> ⚠️ **Penting:** akses model inti $0 butuh **verifikasi kartu** ($1 hold, otomatis
-> dilepas lagi). Verifikasi email saja tidak cukup. Tanpa kartu, semua model jadi
-> bayar-per-token dan saldo lu $0 → praktis tidak bisa dipakai.
->
-> ⚠️ Label "**100% off**" pada halaman pricing **bukan** $0. Itu diskon 100% dari
-> harga, tapi tetap dipotong dari saldo kredit. Yang benar-benar $0 hanya 3 model
-> di atas. Angka ini dicek 12 Des 2026 — bisa berubah, cek ulang di
-> https://www.experientiallabs.ai/pricing
+### freeLLMAPI (paling murah: $0, jalan di HP)
+
+```bash
+# di Termux, sesi terpisah
+cd ~/freellmapi
+npm run dev -w server          # → http://127.0.0.1:3001/v1
+
+# di folder ALMAR IQ
+npm run setup                  # pilih nomor 2 (freeLLMAPI)
+```
+
+Ambil key di dashboard `http://127.0.0.1:5173/keys` (header halaman Keys).
+`.env` hasilnya:
+
+```
+FREELMAPI_API_KEY=freellmapi-...
+PROVIDER=freellmapi
+```
+
+Batasnya apa? freeLLMAPI cuma penerus: limit per model ikut provider upstream,
+jadi kalau satu model kena 429/402 server pindah model lain otomatis.
+
+### OpenRouter (tanpa kartu, paling praktis kalau tidak mau jalankan apa pun)
+
+```bash
+npm run setup                  # pilih nomor 3
+```
+
+Key dari https://openrouter.ai/keys → `.env`: `OPENROUTER_API_KEY=sk-or-v1-...`
+Free tier: 20 req/menit, 50 req/hari (jadi 1.000/hari setelah top-up $10 sekali).
+Semua model di lineup sudah memakai sufiks `:free` jadi tidak menyentuh kredit.
+
+### Kilo (tanpa akun sama sekali, 200 req/jam)
+
+```bash
+npm run setup                  # pilih nomor 4, Enter kosong = mode anonim
+```
+
+### Experiential Labs (paling banyak model, tapi butuh kartu)
+
+Tanpa verifikasi kartu, semua model jadi bayar-per-token dan saldo Rp0 →
+praktis tidak bisa dipakai. Model $0 hanya 3: `gpt-6-luna`,
+`deepseek-v4.1-flash-1017`, `clef`. Detail: https://www.experientiallabs.ai/pricing
+
+---
 
 ## 2. Pasang key
 
@@ -60,7 +94,8 @@ npm run setup
 
 Skrip ini:
 
-- minta key lu dengan **input tersembunyi** — tidak muncul di layar,
+- menanyakan provider mana yang dipakai
+- minta key dengan **input tersembunyi** — tidak muncul di layar,
   tidak masuk riwayat terminal (`~/.bash_history` / `~/.zsh_history`)
 - tidak pernah mencetak key utuh, hanya 4 huruf terakhir
 - menulis `.env` dengan izin **600** (hanya kamu yang bisa membaca)
@@ -70,16 +105,17 @@ Skrip ini:
 
 ### Cara manual
 
-Buat file bernama **`.env`** (titik di depan, tanpa `.example`), isi satu baris:
+Buat file bernama **`.env`** (titik di depan, tanpa `.example`):
 
 ```
-EXPERIENTIAL_API_KEY=xpl_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+PROVIDER=freellmapi
+FREELMAPI_API_KEY=freellmapi-...
 ```
 
 Lalu:
 
 ```bash
-npm run check        # harus muncul ✅ di katalog + beberapa model
+npm run check        # harus muncul ✅ per posisi
 npm start            # → http://localhost:3000
 ```
 
@@ -100,7 +136,7 @@ sisi server, dan server sudah memblokir `/.env` lewat HTTP (`curl localhost:3000
 
 | Endpoint | Fungsi |
 |---|---|
-| `GET /api/health` | status server, key terbaca atau belum, jumlah posisi & slot |
+| `GET /api/health` | status server, provider aktif, key terbaca atau belum, daftar gateway |
 | `GET /api/lineup` | 11 posisi + daftar model tiap posisi (ditandai gratis/kredit) |
 | `POST /api/chat` | kirim pesan, terima jawaban |
 | `POST /api/calculate` | kalkulator aman (tanpa `eval`) |
@@ -115,6 +151,7 @@ sisi server, dan server sudah memblokir `/.env` lewat HTTP (`curl localhost:3000
 | `detail: true` | instruksi lebih mendalam + jatah token naik ke 4.000 |
 | `think: true` | instruksi penalaran bertahap (periksa ulang angka & langkah) |
 | `model: "..."` | paksa satu slug model tertentu |
+| `position: "tangan"` | paksa satu posisi lineup |
 
 Respons: `{ answer, verified, source, meta: { provider, position, slot, model, gratis, latencyMs, attempts, usage } }`
 
@@ -122,6 +159,8 @@ Respons: `{ answer, verified, source, meta: { provider, position, slot, model, g
 
 | Variabel | Default | Fungsi |
 |---|---|---|
+| `PROVIDER` | otomatis | `freellmapi` · `openrouter` · `kilo` · `vercel` · `experiential` |
+| `<NAMA>_BASE_URL` | dari `providers.mjs` | menimpa alamat gateway |
 | `PORT` | `3000` | port server |
 | `HOST` | `127.0.0.1` | isi `0.0.0.0` untuk bisa diakses perangkat lain di Wi-Fi |
 | `BUKA_BROWSER` | mati | isi `1` untuk otomatis membuka browser (enak di Termux) |
@@ -133,14 +172,13 @@ Respons: `{ answer, verified, source, meta: { provider, position, slot, model, g
 
 ## 4. Mode hemat: model gratis saja
 
-Set di `.env`:
-
 ```
 HANYA_MODEL_GRATIS=1
 ```
 
-Dengan ini server **hanya** memakai model berbiaya $0. Model berbayar dilewati walaupun
-antreannya habis — jadi kredit tidak pernah tersentuh.
+Server **hanya** memakai model berbiaya $0. Model berbayar dilewati walaupun
+antreannya habis — jadi kredit tidak pernah tersentuh. Di freeLLMAPI/Kilo semua
+model sudah $0, jadi flag ini praktis tidak berpengaruh.
 
 ---
 
@@ -160,7 +198,8 @@ antreannya habis — jadi kredit tidak pernah tersentuh.
 | 📦 Gudang | volume besar, biaya per token terkecil |
 | 🛟 Pengganti | cadangan kalau posisi lain limit semua |
 
-Lihat daftar model lengkap: `curl localhost:3000/api/lineup`
+Daftar model per posisi berbeda untuk tiap provider — lihat `providers.mjs`,
+atau `curl localhost:3000/api/lineup`. Halaman ringkasan: `npm run lineup` → `allstar.html`.
 
 ---
 
@@ -168,11 +207,13 @@ Lihat daftar model lengkap: `curl localhost:3000/api/lineup`
 
 | Gejala | Artinya |
 |---|---|
-| `Key: ❌ belum ada` | file `.env` belum dibuat atau namanya salah (harus `.env`) |
+| `Key: ❌ belum ada` | `.env` belum dibuat, namanya salah (harus `.env`), atau nama variabel tidak cocok |
 | `❌ key DITOLAK (401/403)` | key salah salin atau sudah dicabut → buat baru |
-| `402` | butuh kredit → pakai `HANYA_MODEL_GRATIS=1` |
-| `404` | slug model tidak ada di katalog → jalankan `npm run check` |
-| `Connection error` | jaringan/DSN bermasalah, bukan key |
+| `402` di **semua** model | billing/verifikasi provider, **bukan** key. Ganti provider atau isi kredit |
+| `404` di **semua** model | lineup tidak cocok dengan provider → `npm run models` |
+| `Connection error` (freeLLMAPI) | servernya belum jalan → `cd ~/freellmapi && npm run dev -w server` |
+| `Connection error` (lainnya) | jaringan bermasalah, bukan key |
+| `429` | limit sesaat — server pindah model sendiri, atau tunggu |
 
 ---
 

@@ -428,9 +428,8 @@ fi
 # ============================================================================
 judul "[5/6] Memasang API key"
 
-if [ -f .env ] && grep -q "^EXPERIENTIAL_API_KEY=." .env 2>/dev/null; then
+if [ -f .env ] && grep -qE "^(EXPERIENTIAL_API_KEY|FREELMAPI_API_KEY|OPENROUTER_API_KEY|KILO_API_KEY|AI_GATEWAY_API_KEY)=." .env 2>/dev/null; then
   ok ".env sudah berisi key"
-  info "Ganti kapan saja:  npm run setup"
 else
   info "Belum ada key. Sekarang jalankan pemasangnya."
   info "Key akan diketik tersembunyi — tidak muncul di layar, tidak masuk riwayat."

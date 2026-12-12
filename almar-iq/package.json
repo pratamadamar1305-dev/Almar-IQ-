@@ -1,12 +1,13 @@
 {
   "name": "almar-iq",
   "version": "4.0.0",
-  "description": "ALMAR IQ — Verified AI. Satu key, satu provider: Experiential Labs.",
+  "description": "ALMAR IQ — Verified AI. Satu key, pilih provider sendiri (freeLLMAPI / OpenRouter / Kilo / Vercel / Experiential).",
   "type": "module",
   "scripts": {
     "setup": "node setup.mjs",
     "start": "node server.js",
     "check": "node check-keys.js",
+    "models": "node models.mjs",
     "lineup": "node gen-allstar.mjs"
   },
   "dependencies": {

@@ -99,37 +99,85 @@ cd ALMAR-IQ
 npm install
 ```
 
-Tapi perhatikan: **isi zip itu versi lama** — masih 17 provider dan belum ada
-dukungan Experiential. Kalau pakai jalur ini, lu harus menyalin `server.js`,
-`check-keys.js`, dan `setup.mjs` dari repo, atau cukup pakai cara di atas saja.
+Tapi perhatikan: **isi zip itu versi lama** — belum ada `providers.mjs`,
+`env.mjs`, dan `models.mjs`. Kalau pakai jalur ini, salin juga `providers.mjs`,
+`env.mjs`, `models.mjs`, `server.js`, `check-keys.js`, dan `setup.mjs` dari repo,
+atau cukup pakai cara di atas saja.
 
 ---
 
 ## 3. Pasang API key
+
+Sekarang ada **5 pilihan gateway**. Kalau belum tahu mau yang mana, baca tabel ini dulu:
+
+| Gateway | Butuh apa | Cocok kalau |
+|---|---|---|
+| **freeLLMAPI** | jalankan server kecil di HP (sekali setup) | mau gratis total, tanpa kartu, tanpa daftar |
+| **OpenRouter** | daftar gratis, tanpa kartu | mau simpel, tidak mau jalankan apa pun |
+| **Kilo** | tidak perlu akun | cuma mau coba cepat |
+| **Vercel** | kartu | sudah punya akun Vercel |
+| **Experiential** | kartu ($1 hold) | butuh model kelas atas |
 
 ```bash
 cd ~/Almar-IQ-/almar-iq     # sesuaikan kalau foldernya lain
 npm run setup
 ```
 
-Muncul:
+Skrip akan menampilkan daftar provider, ketik nomornya, lalu tempel key
+(tekan lama di layar Termux → **Paste**), Enter. Layar cuma menampilkan
+titik-titik — itu normal.
+
+### Kalau pilih freeLLMAPI
+
+freeLLMAPI harus jalan dulu di **sesi Termux terpisah**:
+
+```bash
+# sesi 1 — freeLLMAPI
+cd ~/freellmapi
+npm run dev -w server            # API di http://127.0.0.1:3001/v1
+
+# sesi 2 — ALMAR IQ
+cd ~/Almar-IQ-/almar-iq
+npm run setup                    # pilih nomor 2 (freeLLMAPI)
+npm run check
+npm start
+```
+
+Key diambil dari dashboard `http://127.0.0.1:5173/keys` — tampil di header
+halaman **Keys**. Key ini disimpan di database freeLLMAPI, **bukan** di `.env`,
+jadi tidak bisa di-`grep`. Kalau dashboard blank di HP (masalah Vite yang dikenal),
+pakai salah satu jalan ini:
+
+1. Buka dashboard dari laptop di Wi-Fi yang sama:
+   `HOST=0.0.0.0 npm run dev -w client` di Termux, lalu buka `http://<IP-HP>:5173/keys`
+2. Atau jalankan `npm run build -w client` lalu
+   `NODE_ENV=production npm run dev -w server` — dashboard ikut disajikan server production
+3. Terakhir, cek API-nya hidup (kalau ini gagal, masalahnya bukan dashboard):
+
+   ```bash
+   curl -s http://127.0.0.1:3001/v1/models | head -c 200
+   ```
+
+Hasil `.env`:
 
 ```
-  Tempel key di sini (tidak akan muncul di layar):
+FREELMAPI_API_KEY=freellmapi-...
+PROVIDER=freellmapi
 ```
 
-Tempel key `xpl_...` lu (tekan lama di layar Termux → **Paste**), lalu Enter.
-Layar cuma menampilkan titik-titik — itu normal.
+> ⚠️ Dashboard `:5173` (Vite) berat di HP dan mati kalau Termux di-sleep.
+> Untuk sehari-hari cukup API-nya saja (`npm run dev -w server`).
 
-Belum punya key?
+### Kalau pilih OpenRouter / Kilo / Vercel / Experiential
 
-1. Buka **https://platform.experientiallabs.ai/access** di Chrome — daftar (Google/GitHub)
-2. Buat key di **https://platform.experientiallabs.ai/settings/api-keys**
-3. Key **hanya tampil sekali** — langsung salin
+Ikuti saja prompt-nya. Yang perlu diingat:
 
-> Model gratis core (`gpt-6-luna`, `deepseek-v4.1-flash-1017`, `clef`) butuh
-> **verifikasi kartu** ($1 hold, otomatis dilepas). Tanpa itu key tetap valid
-> tapi setiap request kena `402` karena saldo kredit $0.
+- **OpenRouter** — key `sk-or-v1-...` dari https://openrouter.ai/keys, tanpa kartu
+- **Kilo** — Enter kosong saat diminta key = mode anonim (200 req/jam)
+- **Vercel** — wajib daftar kartu, dapat $5 kredit/bulan
+- **Experiential** — model gratis core (`gpt-6-luna`, `deepseek-v4.1-flash-1017`, `clef`)
+  butuh **verifikasi kartu** ($1 hold, otomatis dilepas). Tanpa itu setiap
+  request kena `402` karena saldo kredit $0.
 
 ---
 
@@ -160,7 +208,8 @@ BUKA_BROWSER=1 npm start
 | Perintah | Fungsi |
 |---|---|
 | `npm start` | nyalakan server |
-| `npm run check` | tes key + model mana yang hidup |
+| `npm run check` | tes key + satu model per posisi |
+| `npm run models` | daftar id model yang benar-benar ada di provider aktif |
 | `npm run setup` | ganti API key |
 | `npm run lineup` | regenerasi `allstar.html` dari lineup |
 | `Ctrl+C` | matikan server |

@@ -1,18 +1,25 @@
 /* ============================================================
- * ALMAR IQ — Verified AI (single-provider build)
+ * ALMAR IQ — Verified AI (multi-gateway)
  * ------------------------------------------------------------
- * Hanya SATU sumber model: Experiential Labs.
- *   Base URL : https://api.experientiallabs.ai/v1   (OpenAI-compatible)
- *   Key      : xpl_...  dari https://platform.experientiallabs.ai/access
- *   Env      : EXPERIENTIAL_API_KEY
+ * Satu key, satu gateway aktif. Semua gateway OpenAI-compatible,
+ * daftarnya ada di providers.mjs:
  *
- * Tidak ada lagi provider lain, tidak ada slot "tanpa key".
- * Rantai cadangan sekarang berjalan di tingkat MODEL: kalau satu slug
- * gagal/limit/kosong, server pindah ke model berikutnya di posisi yang
+ *   freellmapi  http://127.0.0.1:3001/v1      485 model gratis, lokal di HP
+ *   openrouter  https://openrouter.ai/api/v1  model :free tanpa kartu
+ *   kilo        https://ai-gateway.kilo.ai/api/v1  200 req/jam
+ *   vercel      https://ai-gateway.vercel.sh/v1    $5/bulan, wajib kartu
+ *   experiential https://api.experientiallabs.ai/v1  1.200+ model
+ *
+ * Pemilihan: PROVIDER=… di .env → kalau kosong, dikenali dari bentuk
+ * key → kalau masih ragu, experiential.
+ *
+ * Rantai cadangan berjalan di tingkat MODEL: kalau satu slug gagal /
+ * limit / kosong, server pindah ke model berikutnya di posisi yang
  * sama. Pengguna tidak melihat error selama masih ada satu yang hidup.
  *
- * Jalankan:  npm start      →  http://localhost:3000
- * Cek key  :  npm run check
+ * Jalankan  :  npm start      →  http://localhost:3000
+ * Cek key   :  npm run check
+ * Katalog   :  npm run models
  * ============================================================ */
 
 import express from "express";
@@ -21,28 +28,15 @@ import helmet from "helmet";
 import OpenAI from "openai";
 import fs from "node:fs";
 import { spawn } from "node:child_process";
+import {
+  PROVIDERS,
+  providerConfig,
+  buildLineup,
+  isModelGratis,
+} from "./providers.mjs";
 
-/* ============================================================
- * 0. PEMBACA .env — tanpa dependency tambahan
- *    Node tidak memuat .env sendiri; tanpa ini `EXPERIENTIAL_API_KEY`
- *    di .env tidak akan terbaca dan server terlihat "tanpa key".
- * ============================================================ */
-function muatEnv(path = ".env") {
-  if (!fs.existsSync(path)) return;
-  for (const baris of fs.readFileSync(path, "utf8").split("\n")) {
-    const t = baris.trim();
-    if (!t || t.startsWith("#")) continue;
-    const i = t.indexOf("=");
-    if (i < 0) continue;
-    const nama = t.slice(0, i).trim();
-    let nilai = t.slice(i + 1).trim();
-    // buang komentar di ujung nilai:  KEY=abc   # catatan
-    const komentar = nilai.search(/\s#/);
-    if (komentar >= 0) nilai = nilai.slice(0, komentar).trim();
-    nilai = nilai.replace(/^["']|["']$/g, "");
-    if (nama && !(nama in process.env)) process.env[nama] = nilai;
-  }
-}
+/* .env dibaca sebelum apa pun — lihat env.mjs */
+import { muatEnv } from "./env.mjs";
 muatEnv();
 
 const app = express();
@@ -61,181 +55,27 @@ const BUDGET_DETAIL_MS = Number(process.env.SERVER_BUDGET_DETAIL_MS || 27000);
 const HANYA_GRATIS = /^(1|true|yes)$/i.test(process.env.HANYA_MODEL_GRATIS || "");
 
 /* ============================================================
- * 1. PROVIDER TUNGGAL
+ * 1. PROVIDER — dipilih otomatis dari key di .env
+ *    PROVIDER=freellmapi | openrouter | kilo | vercel | experiential
  * ============================================================ */
+const P = providerConfig();
 const PROVIDER = {
-  id: "experiential",
-  label: "Experiential Labs",
-  baseURL: process.env.EXPERIENTIAL_BASE_URL || "https://api.experientiallabs.ai/v1",
-  env: "EXPERIENTIAL_API_KEY",
-  catatan: "1 key untuk 1.200+ model · free: 10 RPM · 250K TPM · 1 juta token/hari",
+  id: P.id,
+  label: P.label,
+  baseURL: P.baseURL,
+  env: P.env,
+  catatan: P.catatan,
+  daftar: P.daftar,
 };
 
-const key = () => (process.env[PROVIDER.env] || "").trim();
+const key = () => P.key || "";
 
 /* ============================================================
- * 2. LINEUP — 11 posisi.
- *    Slug diambil dari katalog resmi platform.experientiallabs.ai/models
- *    (dicek 12 Des 2026). Urutan = prioritas: gratis dulu, baru kredit.
- *    Tanda 💸 = berbayar/kredit. Tanda 🆓 = $0.
+ * 2. LINEUP — dibangun dari providers.mjs
  * ============================================================ */
+const LINEUP = buildLineup(P.id);
 const M = (model, note) => ({ model, note });
-
-const LINEUP = [
-  {
-    key: "kapten",
-    label: "Kapten · serba bisa",
-    alasan: "Dipanggil paling sering — harus kuat di hampir semua hal.",
-    models: [
-      M("gpt-6-luna", "248 tok/s · 1.05M konteks"),
-      M("deepseek-v4.1-flash-1017", "7922 tok/s · 1.05M konteks"),
-      M("deepseek-v4.1-flash", "568 tok/s · 1.05M konteks"),
-      M("claude-haiku-5.5", "404 tok/s · 1M konteks"),
-      M("qwen3.8-27b", "1436 tok/s · 1M konteks"),
-      M("deepseek-v4-flash", "260 tok/s · 1.05M konteks"),
-      M("gemini-3.8-flash", "627 tok/s"),
-      M("gpt-5", "1591 tok/s"),
-    ],
-  },
-  {
-    key: "otak",
-    label: "Otak · penalaran berat",
-    alasan: "Logika, matematika, analisis berlapis.",
-    models: [
-      M("deepseek-v4.1-flash-1017", "7922 tok/s · tercepat"),
-      M("gpt-6-luna", "penalaran stabil"),
-      M("claude-sonnet-5.5", "287 tok/s"),
-      M("gpt-5.2", "236 tok/s"),
-      M("gemini-4-argon", "204 tok/s"),
-      M("claude-opus-5.5", "paling kuat"),
-    ],
-  },
-  {
-    key: "tangan",
-    label: "Tangan · koding",
-    alasan: "Sintaks, refactor, debugging, baca repo.",
-    models: [
-      M("deepseek-v4.1-flash-1017", "cepat · kode bagus"),
-      M("gpt-6-luna", "1.05M konteks"),
-      M("claude-sonnet-5.5", "jago coding"),
-      M("claude-opus-5.5", "agentic coding terkuat"),
-      M("gpt-5.2", "400K konteks"),
-      M("qwen3.8-27b", "multibahasa"),
-    ],
-  },
-  {
-    key: "pencari",
-    label: "Pencari · riset & web",
-    alasan: "Rangkum sumber, bandingkan fakta, cari konteks.",
-    models: [
-      M("gpt-6-luna", "1.05M konteks"),
-      M("gemini-3.8-flash", "627 tok/s"),
-      M("deepseek-v4.1-flash-1017", "316ms"),
-      M("gemini-4-argon", "1.05M konteks"),
-      M("kimi-k3.1-pro", "1402 tok/s"),
-    ],
-  },
-  {
-    key: "mata",
-    label: "Mata · gambar & vision",
-    alasan: "Baca screenshot, diagram, foto dokumen.",
-    models: [
-      M("gemini-4-argon", "multimodal · 1.05M konteks"),
-      M("claude-sonnet-5.5", "teks+gambar+PDF"),
-      M("gpt-5", "teks+gambar"),
-      M("gemini-3.8-flash", "multimodal"),
-      M("claude-haiku-5.5", "vision · cepat"),
-    ],
-  },
-  {
-    key: "penulis",
-    label: "Penulis · tulis & rapikan",
-    alasan: "Copywriting, ringkas, ganti nada, terjemah.",
-    models: [
-      M("claude-sonnet-5.5", "tulisan paling natural"),
-      M("gpt-6-luna", "1.05M konteks"),
-      M("claude-opus-5.5", "kualitas tertinggi"),
-      M("deepseek-v4.1-flash-1017", "cepat"),
-      M("glm-5.3", "1204 tok/s"),
-    ],
-  },
-  {
-    key: "dayung",
-    label: "Dayung · dokumen panjang",
-    alasan: "Konteks jutaan token: buku, laporan, kontrak.",
-    models: [
-      M("gpt-6-luna", "1.05M konteks"),
-      M("deepseek-v4.1-flash-1017", "1.05M konteks"),
-      M("kimi-k3", "1.05M konteks"),
-      M("claude-sonnet-5.5", "1M konteks"),
-      M("gemini-4-argon", "1.05M konteks"),
-    ],
-  },
-  {
-    key: "kilat",
-    label: "Kilat · jawaban tercepat",
-    alasan: "Latensi rendah: chat cepat, autocomplete, voice.",
-    models: [
-      M("deepseek-v4.1-flash-1017", "316ms · 7922 tok/s"),
-      M("gpt-6-luna", "1.18s"),
-      M("claude-haiku-5.5", "404 tok/s"),
-      M("gpt-4.1-nano", "468ms · termurah"),
-      M("gpt-5-nano", "358 tok/s"),
-    ],
-  },
-  {
-    key: "sapu",
-    label: "Sapu · klasifikasi & batch",
-    alasan: "Label, sentimen, moderasi, ekstraksi massal.",
-    models: [
-      M("deepseek-v4.1-flash-1017", "gratis · massal"),
-      M("gpt-4.1-nano", "$0.075/$0.30 per 1M"),
-      M("gpt-6-luna", "stabil"),
-      M("qwen3.8-27b", "1436 tok/s"),
-      M("claude-haiku-5.5", "404 tok/s"),
-    ],
-  },
-  {
-    key: "gudang",
-    label: "Gudang · volume besar",
-    alasan: "Banyak permintaan, biaya per token paling kecil.",
-    models: [
-      M("deepseek-v4.1-flash-1017", "$0 · 7922 tok/s"),
-      M("gpt-6-luna", "$0"),
-      M("gpt-4.1-nano", "$0.075/$0.30 per 1M"),
-      M("qwen3.8-27b", "1436 tok/s"),
-      M("glm-5.3-flash", "332 tok/s"),
-    ],
-  },
-  {
-    key: "pengganti",
-    label: "Pengganti · cadangan",
-    alasan: "Dipakai kalau posisi lain sedang limit semua.",
-    models: [
-      M("gpt-6-luna", "core $0"),
-      M("deepseek-v4.1-flash-1017", "core $0"),
-      M("deepseek-v4.1-flash", "1.05M konteks"),
-      M("claude-haiku-5.5", "404 tok/s"),
-      M("qwen3.8-27b", "1436 tok/s"),
-    ],
-  },
-];
-
-/* Yang benar-benar $0 di paket FREE.
- * Sumber: https://www.experientiallabs.ai/pricing (dicek 12 Des 2026)
- * Hanya 3 model "core", dan 1 juta token/hari dibagi bersama ketiganya.
- * PENTING: model lain di bawah ini berlabel "100% off" / "diskon" yang
- * MENGURANGI harga, bukan membuatnya $0 — jadi tetap memakan kredit.
- * Jangan dimasukkan ke sini. */
-const GRATIS = new Set([
-  "gpt-6-luna",                     // core · $0
-  "deepseek-v4.1-flash-1017",       // core · $0 ($0.30/$1.20 dicoret)
-  "clef",                           // core · decision endpoint · $0
-]);
-/* Turunan yang aman: varian :free tidak pernah ditagih (429 di batas). */
-const slugGratis = (m) => GRATIS.has(String(m).replace(/:free$/, "")) || /:free$/.test(String(m));
-
-const isGratis = (model) => slugGratis(model);
+const isGratis = (model) => isModelGratis(P.id, model);
 
 const MODE_KEYS = {
   coding: "tangan", code: "tangan", kode: "tangan",
@@ -444,11 +284,14 @@ async function runChain({ messages, position, maxTokens, temperature, budgetMs =
         console.warn(`[fatal] key ditolak — periksa ${PROVIDER.env}`);
         break;
       } else if (status === 402) {
-        setCooldown(entry.model, 30 * 60_000, "kredit habis (402)");
+        /* 402 di gateway lokal (freeLLMAPI) sering cuma = provider upstream
+         * yang sedang kosong, bukan tagihan kita. Jangan kunci 30 menit. */
+        const menit = P.id === "freellmapi" ? 2 : 30;
+        setCooldown(entry.model, menit * 60_000, "kredit/kuota habis (402)");
       } else if (status === 429) {
         setCooldown(entry.model, 30_000, "rate limit (429)");
       } else if (status === 404) {
-        setCooldown(entry.model, 60 * 60_000, "slug tidak ada di katalog (404)");
+        setCooldown(entry.model, 10 * 60_000, "slug tidak ada di katalog (404)");
       } else if (status >= 500) {
         setCooldown(entry.model, 30_000, "server error");
       } else if (!status && /timed out|timeout|abort/i.test(pesan)) {
@@ -463,7 +306,12 @@ async function runChain({ messages, position, maxTokens, temperature, budgetMs =
   const err = new Error("SEMUA_MODEL_GAGAL");
   err.dicoba = dicoba;
   err.keyDitolak = Date.now() < providerCooldown.until && /key/i.test(providerCooldown.alasan);
-  err.semuaLimit = dicoba.length > 0 && dicoba.every((d) => /429|cooldown|batas waktu|timeout/i.test(d.status));
+  const nyata = dicoba.filter((d) => !/dilewati/i.test(d.status));
+  err.semuaKredit = nyata.length > 0 && nyata.every((d) => /402/.test(d.status));
+  err.semuaLimit = !err.semuaKredit && nyata.length > 0 && nyata.every((d) => /429|cooldown|batas waktu|timeout/i.test(d.status));
+  err.semua404 = nyata.length > 0 && nyata.every((d) => /404/.test(d.status));
+  err.provider = P.id;
+  err.providerLabel = P.label;
   const beku = [...modelCooldown.values()].filter((t) => t > Date.now());
   err.retryAfterMs = beku.length ? Math.min(...beku.map((t) => t - Date.now())) : 0;
   throw err;
@@ -522,9 +370,21 @@ app.get("/api/health", (_req, res) => {
       configured: isConfigured(),
       note: PROVIDER.catatan,
     },
+    pilihan: Object.entries(PROVIDERS).map(([id, p]) => ({
+      id, label: p.label, env: p.env, baseURL: p.baseURL, aktif: id === PROVIDER.id,
+    })),
+    /* dipakai index.html: daftar gateway + status key-nya */
+    providers: Object.entries(PROVIDERS).map(([id, p]) => ({
+      id,
+      label: p.label,
+      note: p.catatan,
+      configured: p.envs.some((e) => Boolean((process.env[e] || "").trim())),
+      aktif: id === PROVIDER.id,
+    })),
     hanyaModelGratis: HANYA_GRATIS,
     positions: LINEUP.length,
     models: LINEUP.reduce((n, p) => n + p.models.length, 0),
+    slots: LINEUP.reduce((n, p) => n + p.models.length, 0),
   });
 });
 
@@ -625,6 +485,28 @@ app.post("/api/chat", async (req, res) => {
         error: `Key ${PROVIDER.env} ditolak. Buat key baru di https://platform.experientiallabs.ai/settings/api-keys lalu tempel di .env.`,
       });
     }
+    if (err?.semuaKredit) {
+      return res.status(402).json({
+        error:
+          `Semua model menolak karena kredit/billing (402). Ini bukan error sementara.\n` +
+          `Provider aktif: ${P.label}.\n` +
+          (P.id === "experiential"
+            ? "Verifikasi kartu di https://platform.experientiallabs.ai/credits (hold $1, dilepas otomatis)."
+            : "Periksa saldo/kartu di dashboard provider, atau ganti provider di .env."),
+        provider: P.id,
+        attempts: err.dicoba.length,
+      });
+    }
+    if (err?.semua404) {
+      return res.status(502).json({
+        error:
+          `Semua slug model tidak ada di ${P.label} (404).\n` +
+          `Lineup di providers.mjs tidak cocok dengan provider aktif.\n` +
+          `Jalankan: npm run models — untuk melihat id yang benar-benar tersedia.`,
+        provider: P.id,
+        attempts: err.dicoba.length,
+      });
+    }
     if (err?.semuaLimit) {
       const detik = Math.max(1, Math.ceil((err.retryAfterMs || 5000) / 1000));
       return res.status(503).json({
@@ -633,7 +515,10 @@ app.post("/api/chat", async (req, res) => {
         attempts: err.dicoba.length,
       });
     }
-    res.status(502).json({ error: "AI gagal memproses permintaan. Coba lagi." });
+    res.status(502).json({
+      error: `AI gagal memproses permintaan (${P.label}). Coba lagi.`,
+      provider: P.id,
+    });
   }
 });
 
@@ -709,14 +594,19 @@ app.listen(PORT, HOST, () => {
   if (HOST === "0.0.0.0") {
     console.log(`Terbuka di jaringan lokal (port ${PORT}). Cek IP:  ifconfig wlan0 | grep inet`);
   }
-  console.log(`Provider: ${PROVIDER.label} (${PROVIDER.baseURL})`);
+  console.log(`Provider: ${PROVIDER.label} [${PROVIDER.id}] (${PROVIDER.baseURL})`);
+  if (PROVIDER.id === "freellmapi") {
+    console.log("  → dashboard: http://127.0.0.1:5173  ·  API: http://127.0.0.1:3001/v1");
+    console.log("  → jalankan freeLLMAPI dulu, kalau tidak semua request akan gagal");
+  }
   console.log(
     `Lineup: ${LINEUP.length} posisi · ${LINEUP.reduce((n, p) => n + p.models.length, 0)} slot model`
   );
   console.log(
     siap
       ? `Key: ✅ terbaca dari ${PROVIDER.env} (…${key().slice(-4)})`
-      : `Key: ❌ belum ada — buat .env lalu isi ${PROVIDER.env}=xpl_...`
+      : `Key: ❌ belum ada — buat .env lalu isi ${PROVIDER.env}=...\n` +
+        `        Kalau mau ganti provider, set PROVIDER=freellmapi|openrouter|kilo|vercel`
   );
   if (HANYA_GRATIS) console.log("Mode: HANYA_MODEL_GRATIS=1 (tidak menyentuh kredit)");
   console.log("Berhenti: Ctrl+C");
