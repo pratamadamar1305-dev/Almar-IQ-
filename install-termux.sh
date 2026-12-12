@@ -73,6 +73,17 @@ perbaiki_termux() {
     dpkg --configure -a >/tmp/almar-fix.log 2>&1 || true
   fi
 
+  # a2. mirror basi? gejala: apt bilang "0 upgraded" tapi curl tetap mati
+  UP=$(apt list --upgradable 2>/dev/null | grep -v '^Listing' | grep -c . || echo 0)
+  if [ "${UP:-0}" -eq 0 ]; then
+    warn "apt bilang tidak ada paket baru, tapi curl tetap mati → mirror basi"
+    info "Mengganti ke paket resmi packages.termux.dev"
+    SL="${PREFIX:-/data/data/com.termux/files/usr}/etc/apt/sources.list"
+    [ -f "$SL" ] && cp "$SL" "${SL}.almar-backup" 2>/dev/null || true
+    echo "deb https://packages.termux.dev/apt/termux-main stable main" > "$SL" 2>/dev/null || true
+    aptget clean >>/tmp/almar-fix.log 2>&1 || true
+  fi
+
   # b. segarkan indeks (apt pakai GnuTLS, tidak tersandung libcurl)
   info "apt update …"
   if ! aptget update >>/tmp/almar-fix.log 2>&1; then
@@ -92,10 +103,24 @@ perbaiki_termux() {
     warn "full-upgrade ada peringatan — cek apakah curl sudah hidup"
   fi
 
+  # c2. paksa versi sinkron
+  info "Memasang ulang openssl + libcurl (memaksa versi cocok) …"
+  aptget install --reinstall openssl libcurl >>/tmp/almar-fix.log 2>&1 || true
+
   # d. verifikasi
   if curl_rusak; then
-    warn "curl masih bermasalah. Coba paksa pasang ulang OpenSSL + libcurl…"
-    aptget install --reinstall openssl libcurl >>/tmp/almar-fix.log 2>&1 || true
+    warn "curl masih bermasalah. Coba mirror alternatif…"
+    for M in \
+      "https://mirrors.tuna.tsinghua.edu.cn/termux/apt/termux-main" \
+      "https://mirror.albony.xyz/termux-main"
+    do
+      info "  mencoba $M"
+      echo "deb $M stable main" > "${PREFIX:-/data/data/com.termux/files/usr}/etc/apt/sources.list" 2>/dev/null || true
+      aptget clean >/dev/null 2>&1 || true
+      aptget update >>/tmp/almar-fix.log 2>&1 || continue
+      aptget install --reinstall openssl libcurl >>/tmp/almar-fix.log 2>&1 || true
+      curl_rusak || break
+    done
   fi
 
   if curl_rusak; then

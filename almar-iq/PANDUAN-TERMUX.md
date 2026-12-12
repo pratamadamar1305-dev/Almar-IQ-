@@ -318,10 +318,54 @@ echo "deb https://packages.termux.dev/apt/termux-main stable main" > "$PREFIX/et
 apt update && apt full-upgrade -y
 ```
 
+### Kalau `apt full-upgrade` bilang **"0 upgraded, 0 newly installed"** tapi curl tetap rusak
+
+Ini kasus khusus: **mirror lu basi**. apt mengira semuanya sudah terbaru karena
+index paketnya menunjuk ke versi lama, padahal `libcurl` yang terpasang sudah
+minta OpenSSL lebih baru.
+
+**Cara termudah** — pakai skrip diagnosa (tidak mengubah apa pun kalau `--cek`):
+
+```bash
+wget -qO fx.sh https://raw.githubusercontent.com/pratamadamar1305-dev/Almar-IQ-/arena/56ee0aef-almar-iq/fix-termux.sh
+bash fx.sh --cek      # lihat dulu apa yang salah
+bash fx.sh            # baru perbaiki
+```
+
+Skrip itu otomatis: ganti mirror → `apt update` → `apt install --reinstall
+openssl libcurl` → `apt full-upgrade` → verifikasi, dengan 3 mirror cadangan.
+
+**Cara manual:**
+
+```bash
+# 1. ganti ke mirror resmi
+cp "$PREFIX/etc/apt/sources.list" "$PREFIX/etc/apt/sources.list.bak"
+echo "deb https://packages.termux.dev/apt/termux-main stable main" > "$PREFIX/etc/apt/sources.list"
+
+# 2. bersihkan index lama
+apt clean
+
+# 3. segarkan
+apt update
+
+# 4. paksa versi sinkron
+apt install --reinstall openssl libcurl
+
+# 5. cek
+curl --version
+```
+
+Kalau `packages.termux.dev` juga gagal, coba mirror lain:
+
+```bash
+echo "deb https://mirrors.tuna.tsinghua.edu.cn/termux/apt/termux-main stable main" > "$PREFIX/etc/apt/sources.list"
+apt update && apt install --reinstall openssl libcurl
+```
+
 ### Kalau masih rusak
 
 ```bash
-apt install --reinstall openssl libcurl
+apt install --reinstall openssl libcurl libngtcp2 libssh2
 ```
 
 Atau kalau `apt` juga ikut bermasalah, pasang manual dari paket `.deb`:
