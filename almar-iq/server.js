@@ -81,14 +81,14 @@ const LINEUP = [
     label: "Kapten · serba bisa",
     alasan: "Dipanggil paling sering — harus kuat di hampir semua hal.",
     models: [
-      M("gpt-6-luna", "🆓 gratis core · 248 tok/s · 1.05M konteks"),
-      M("deepseek-v4.1-flash", "🆓 gratis core · 568 tok/s · 1.05M konteks"),
-      M("claude-haiku-5.5", "🆓 100% off · 404 tok/s · 1M konteks"),
-      M("qwen3.8-27b", "🆓 100% off · 1436 tok/s"),
-      M("gpt-6.1-terra", "🆓 gratis · 145 tok/s"),
-      M("deepseek-v4-flash", "🆓 100% off · 260 tok/s"),
-      M("gemini-3.8-flash", "💸 $0.75/$3.75 · 627 tok/s"),
-      M("gpt-5", "💸 $0.94/$7.50 · 1591 tok/s"),
+      M("gpt-6-luna", "248 tok/s · 1.05M konteks"),
+      M("deepseek-v4.1-flash-1017", "7922 tok/s · 1.05M konteks"),
+      M("deepseek-v4.1-flash", "568 tok/s · 1.05M konteks"),
+      M("claude-haiku-5.5", "404 tok/s · 1M konteks"),
+      M("qwen3.8-27b", "1436 tok/s · 1M konteks"),
+      M("deepseek-v4-flash", "260 tok/s · 1.05M konteks"),
+      M("gemini-3.8-flash", "627 tok/s"),
+      M("gpt-5", "1591 tok/s"),
     ],
   },
   {
@@ -96,12 +96,12 @@ const LINEUP = [
     label: "Otak · penalaran berat",
     alasan: "Logika, matematika, analisis berlapis.",
     models: [
-      M("deepseek-v4.1-flash-1017", "🆓 gratis · 7922 tok/s · tercepat"),
-      M("gpt-6-luna", "🆓 gratis core · penalaran stabil"),
-      M("claude-sonnet-5.5", "💸 $1.60/$8 · 287 tok/s"),
-      M("gpt-5.2", "💸 $1.31/$10.50 · 236 tok/s"),
-      M("gemini-4-argon", "💸 $2/$10 · 204 tok/s"),
-      M("claude-opus-5.5", "💸 $3.36/$16.80 · paling kuat"),
+      M("deepseek-v4.1-flash-1017", "7922 tok/s · tercepat"),
+      M("gpt-6-luna", "penalaran stabil"),
+      M("claude-sonnet-5.5", "287 tok/s"),
+      M("gpt-5.2", "236 tok/s"),
+      M("gemini-4-argon", "204 tok/s"),
+      M("claude-opus-5.5", "paling kuat"),
     ],
   },
   {
@@ -109,12 +109,12 @@ const LINEUP = [
     label: "Tangan · koding",
     alasan: "Sintaks, refactor, debugging, baca repo.",
     models: [
-      M("deepseek-v4.1-flash-1017", "🆓 gratis · cepat · kode bagus"),
-      M("deepseek-v4.1-flash", "🆓 gratis core · 1.05M konteks"),
-      M("claude-sonnet-5.5", "💸 $1.60/$8 · jago coding"),
-      M("claude-opus-5.5", "💸 agentic coding terkuat"),
-      M("gpt-5.2", "💸 $1.31/$10.50"),
-      M("qwen3.8-27b", "🆓 100% off · multibahasa"),
+      M("deepseek-v4.1-flash-1017", "cepat · kode bagus"),
+      M("gpt-6-luna", "1.05M konteks"),
+      M("claude-sonnet-5.5", "jago coding"),
+      M("claude-opus-5.5", "agentic coding terkuat"),
+      M("gpt-5.2", "400K konteks"),
+      M("qwen3.8-27b", "multibahasa"),
     ],
   },
   {
@@ -122,11 +122,11 @@ const LINEUP = [
     label: "Pencari · riset & web",
     alasan: "Rangkum sumber, bandingkan fakta, cari konteks.",
     models: [
-      M("gpt-6-luna", "🆓 gratis core · 1.05M konteks"),
-      M("gemini-3.8-flash", "💸 $0.75/$3.75 · 627 tok/s"),
-      M("deepseek-v4.1-flash", "🆓 gratis core"),
-      M("gemini-4-argon", "💸 $2/$10 · 1.05M konteks"),
-      M("kimi-k3.1-pro", "💸 $2/$10 · 1402 tok/s"),
+      M("gpt-6-luna", "1.05M konteks"),
+      M("gemini-3.8-flash", "627 tok/s"),
+      M("deepseek-v4.1-flash-1017", "316ms"),
+      M("gemini-4-argon", "1.05M konteks"),
+      M("kimi-k3.1-pro", "1402 tok/s"),
     ],
   },
   {
@@ -134,11 +134,11 @@ const LINEUP = [
     label: "Mata · gambar & vision",
     alasan: "Baca screenshot, diagram, foto dokumen.",
     models: [
-      M("gemini-4-argon", "💸 multimodal · 1.05M konteks"),
-      M("claude-sonnet-5.5", "💸 teks+gambar+PDF"),
-      M("gpt-5", "💸 teks+gambar"),
-      M("gemini-3.8-flash", "💸 $0.75/$3.75"),
-      M("claude-haiku-5.5", "🆓 100% off · vision"),
+      M("gemini-4-argon", "multimodal · 1.05M konteks"),
+      M("claude-sonnet-5.5", "teks+gambar+PDF"),
+      M("gpt-5", "teks+gambar"),
+      M("gemini-3.8-flash", "multimodal"),
+      M("claude-haiku-5.5", "vision · cepat"),
     ],
   },
   {
@@ -146,11 +146,11 @@ const LINEUP = [
     label: "Penulis · tulis & rapikan",
     alasan: "Copywriting, ringkas, ganti nada, terjemah.",
     models: [
-      M("claude-sonnet-5.5", "💸 tulisan paling natural"),
-      M("gpt-6-luna", "🆓 gratis core"),
-      M("deepseek-v4.1-flash", "🆓 gratis core"),
-      M("claude-opus-5.5", "💸 kualitas tertinggi"),
-      M("glm-5.3", "💸 $0.98/$3.08 · 1204 tok/s"),
+      M("claude-sonnet-5.5", "tulisan paling natural"),
+      M("gpt-6-luna", "1.05M konteks"),
+      M("claude-opus-5.5", "kualitas tertinggi"),
+      M("deepseek-v4.1-flash-1017", "cepat"),
+      M("glm-5.3", "1204 tok/s"),
     ],
   },
   {
@@ -158,11 +158,11 @@ const LINEUP = [
     label: "Dayung · dokumen panjang",
     alasan: "Konteks jutaan token: buku, laporan, kontrak.",
     models: [
-      M("deepseek-v4.1-flash", "🆓 gratis core · 1.05M konteks"),
-      M("gpt-6-luna", "🆓 gratis core · 1.05M konteks"),
-      M("kimi-k3", "💸 1.05M konteks · 93 tok/s"),
-      M("claude-sonnet-5.5", "💸 1M konteks"),
-      M("gemini-4-argon", "💸 1.05M konteks"),
+      M("gpt-6-luna", "1.05M konteks"),
+      M("deepseek-v4.1-flash-1017", "1.05M konteks"),
+      M("kimi-k3", "1.05M konteks"),
+      M("claude-sonnet-5.5", "1M konteks"),
+      M("gemini-4-argon", "1.05M konteks"),
     ],
   },
   {
@@ -170,11 +170,11 @@ const LINEUP = [
     label: "Kilat · jawaban tercepat",
     alasan: "Latensi rendah: chat cepat, autocomplete, voice.",
     models: [
-      M("deepseek-v4.1-flash-1017", "🆓 316ms · 7922 tok/s"),
-      M("claude-haiku-5.5", "🆓 404 tok/s"),
-      M("gpt-4.1-nano", "💸 468ms · termurah"),
-      M("deepseek-v4.1-flash", "🆓 385ms"),
-      M("gpt-5-nano", "💸 358 tok/s"),
+      M("deepseek-v4.1-flash-1017", "316ms · 7922 tok/s"),
+      M("gpt-6-luna", "1.18s"),
+      M("claude-haiku-5.5", "404 tok/s"),
+      M("gpt-4.1-nano", "468ms · termurah"),
+      M("gpt-5-nano", "358 tok/s"),
     ],
   },
   {
@@ -182,11 +182,11 @@ const LINEUP = [
     label: "Sapu · klasifikasi & batch",
     alasan: "Label, sentimen, moderasi, ekstraksi massal.",
     models: [
-      M("gpt-4.1-nano", "💸 $0.075/$0.30 · paling murah"),
-      M("deepseek-v4.1-flash-1017", "🆓 gratis · massal"),
-      M("qwen3.8-27b", "🆓 100% off"),
-      M("claude-haiku-5.5", "🆓 100% off"),
-      M("deepseek-v4.1-flash", "🆓 gratis core"),
+      M("deepseek-v4.1-flash-1017", "gratis · massal"),
+      M("gpt-4.1-nano", "$0.075/$0.30 per 1M"),
+      M("gpt-6-luna", "stabil"),
+      M("qwen3.8-27b", "1436 tok/s"),
+      M("claude-haiku-5.5", "404 tok/s"),
     ],
   },
   {
@@ -194,11 +194,11 @@ const LINEUP = [
     label: "Gudang · volume besar",
     alasan: "Banyak permintaan, biaya per token paling kecil.",
     models: [
-      M("deepseek-v4.1-flash", "🆓 gratis core · $0"),
-      M("gpt-4.1-nano", "💸 $0.075/$0.30"),
-      M("qwen3.8-27b", "🆓 100% off"),
-      M("deepseek-v4.1-flash-1017", "🆓 gratis"),
-      M("glm-5.3-flash", "💸 $0.14/$0.45 · 332 tok/s"),
+      M("deepseek-v4.1-flash-1017", "$0 · 7922 tok/s"),
+      M("gpt-6-luna", "$0"),
+      M("gpt-4.1-nano", "$0.075/$0.30 per 1M"),
+      M("qwen3.8-27b", "1436 tok/s"),
+      M("glm-5.3-flash", "332 tok/s"),
     ],
   },
   {
@@ -206,27 +206,30 @@ const LINEUP = [
     label: "Pengganti · cadangan",
     alasan: "Dipakai kalau posisi lain sedang limit semua.",
     models: [
-      M("deepseek-v4.1-flash", "🆓 gratis core"),
-      M("gpt-6-luna", "🆓 gratis core"),
-      M("claude-haiku-5.5", "🆓 100% off"),
-      M("qwen3.8-27b", "🆓 100% off"),
-      M("deepseek-v4-flash", "🆓 100% off"),
+      M("gpt-6-luna", "core $0"),
+      M("deepseek-v4.1-flash-1017", "core $0"),
+      M("deepseek-v4.1-flash", "1.05M konteks"),
+      M("claude-haiku-5.5", "404 tok/s"),
+      M("qwen3.8-27b", "1436 tok/s"),
     ],
   },
 ];
 
-/* Slug yang benar-benar $0 di free tier (aman dipakai tanpa kredit). */
+/* Yang benar-benar $0 di paket FREE.
+ * Sumber: https://www.experientiallabs.ai/pricing (dicek 12 Des 2026)
+ * Hanya 3 model "core", dan 1 juta token/hari dibagi bersama ketiganya.
+ * PENTING: model lain di bawah ini berlabel "100% off" / "diskon" yang
+ * MENGURANGI harga, bukan membuatnya $0 — jadi tetap memakan kredit.
+ * Jangan dimasukkan ke sini. */
 const GRATIS = new Set([
-  "gpt-6-luna",
-  "deepseek-v4.1-flash",
-  "deepseek-v4.1-flash-1017",
-  "deepseek-v4-flash",
-  "claude-haiku-5.5",
-  "qwen3.8-27b",
-  "gpt-6.1-terra",
+  "gpt-6-luna",                     // core · $0
+  "deepseek-v4.1-flash-1017",       // core · $0 ($0.30/$1.20 dicoret)
+  "clef",                           // core · decision endpoint · $0
 ]);
+/* Turunan yang aman: varian :free tidak pernah ditagih (429 di batas). */
+const slugGratis = (m) => GRATIS.has(String(m).replace(/:free$/, "")) || /:free$/.test(String(m));
 
-const isGratis = (model) => GRATIS.has(String(model).replace(/:free$/, ""));
+const isGratis = (model) => slugGratis(model);
 
 const MODE_KEYS = {
   coding: "tangan", code: "tangan", kode: "tangan",

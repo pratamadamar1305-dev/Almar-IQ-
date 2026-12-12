@@ -21,8 +21,26 @@ npm run check        →  cek key + tes model mana yang hidup
 3. Buat key di **https://platform.experientiallabs.ai/settings/api-keys**
 4. Key-nya berawalan **`xpl_`** dan **cuma ditampilkan sekali** — langsung salin
 
-> Free tier: **10 req/menit · 250K token/menit · 1 juta token/hari**, reset 00:00 UTC.
-> Model gratis core: `gpt-6-luna`, `deepseek-v4.1-flash`, `clef`.
+### Batas paket Free (angka resmi)
+
+| Hal | Free |
+|---|---|
+| Model inti $0 | **3 saja**: `gpt-6-luna`, `deepseek-v4.1-flash-1017`, `clef` |
+| Token harian | **1.000.000** token (input + output digabung), dipakai **bersama** ketiga model itu |
+| Reset | **00:00 UTC** = **07:00 WIB** |
+| Batas per model | **10 permintaan/menit** · **250.000 token/menit** (per model) |
+| Batas global akun | **240 permintaan/menit** · **4.000.000 token/menit** (semua model) |
+| Model lain (1.225 sisanya) | bayar per token dari saldo kredit — **tidak** kena batas harian Free |
+| Kredit bulanan | **tidak ada** (Rp0 saldo) |
+
+> ⚠️ **Penting:** akses model inti $0 butuh **verifikasi kartu** ($1 hold, otomatis
+> dilepas lagi). Verifikasi email saja tidak cukup. Tanpa kartu, semua model jadi
+> bayar-per-token dan saldo lu $0 → praktis tidak bisa dipakai.
+>
+> ⚠️ Label "**100% off**" pada halaman pricing **bukan** $0. Itu diskon 100% dari
+> harga, tapi tetap dipotong dari saldo kredit. Yang benar-benar $0 hanya 3 model
+> di atas. Angka ini dicek 12 Des 2026 — bisa berubah, cek ulang di
+> https://www.experientiallabs.ai/pricing
 
 ## 2. Pasang key
 
