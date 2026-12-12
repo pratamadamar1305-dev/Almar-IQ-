@@ -1,35 +1,43 @@
 ALMAR IQ — MULAI DARI SINI
 =========================================================
 
-Cuma butuh SATU API key. Satu key = 1.200+ model.
+Cuma butuh SATU API key dari SATU gateway. Provider-nya bisa dipilih:
+freeLLMAPI (gratis, jalan di HP), OpenRouter, Kilo, Vercel, atau Experiential.
 
-LANGKAH 1 — ambil key
-  Buka https://platform.experientiallabs.ai/access
-  Daftar (bisa pakai Google / GitHub).
-  Lalu buat key di https://platform.experientiallabs.ai/settings/api-keys
-  Key-nya berawalan xpl_ dan HANYA TAMPIL SEKALI — langsung salin.
+LANGKAH 1 — pilih provider & ambil key
+  freeLLMAPI   → jalankan dulu di Termux, key di http://127.0.0.1:5173/keys
+  OpenRouter   → https://openrouter.ai/keys                (tanpa kartu)
+  Kilo         → https://kilo.ai                           (bisa tanpa key)
+  Vercel       → https://vercel.com/dashboard/ai-gateway   (wajib kartu)
+  Experiential → https://platform.experientiallabs.ai/settings/api-keys
 
 LANGKAH 2 — pasang key
   Cara paling gampang, satu perintah:
 
       npm run setup
 
-  Key lu diketik dengan tersembunyi (tidak muncul di layar), langsung
-  ditulis ke file .env dengan izin 600, dan .env sudah pasti di-ignore git.
+  Skrip akan menanyakan provider mana yang dipakai, lalu key lu diketik
+  dengan tersembunyi (tidak muncul di layar), langsung ditulis ke file
+  .env dengan izin 600, dan .env sudah pasti di-ignore git.
   Tidak ada yang dikirim ke mana pun.
 
-  Kalau mau manual: buat file .env di folder ini, isi satu baris
-      EXPERIENTIAL_API_KEY=xpl_...
+  Kalau mau manual: buat file .env di folder ini, isi dua baris
+      PROVIDER=freellmapi
+      FREELMAPI_API_KEY=freellmapi-...
 
 LANGKAH 3 — jalankan
       npm install
-      npm run check      ← harus muncul tanda ✅
+      npm run check      ← harus muncul tanda ✅ per posisi
       npm start          ← buka http://localhost:3000
 
   UI Lumina Nexus langsung tampil di browser.
 
+KALAU BINGUNG MODELNYA
+      npm run models     ← daftar id model yang benar-benar ada di provider
+                           + menandai slug lineup yang tidak ada di sana
+
 PENTING
-- Tidak ada provider lain. Tidak ada key cadangan. Satu key ini saja.
+- Satu key untuk satu gateway. Ganti gateway = ganti PROVIDER + key di .env.
 - .env sudah masuk .gitignore, jadi tidak akan ikut ke-commit.
 - JANGAN pernah menaruh key di HTML, JavaScript browser, atau localStorage.
 - Kalau key ini pernah tampil di chat / screenshot / repo publik, anggap bocor:

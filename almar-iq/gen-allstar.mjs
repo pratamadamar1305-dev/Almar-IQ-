@@ -1,40 +1,21 @@
 /**
- * Generate allstar.html dari LINEUP di server.js.
- * Jalankan:  node gen-allstar.mjs
+ * Generate allstar.html dari lineup provider yang sedang aktif.
+ * Jalankan:  npm run lineup
  *
- * Tujuan: halaman ringkasan 11 posisi selalu sinkron dengan lineup asli.
- * Kalau kamu mengubah LINEUP di server.js, jalankan skrip ini lagi.
+ * Tujuan: halaman ringkasan 11 posisi selalu sinkron dengan lineup asli
+ * di providers.mjs. Kalau lineup diubah, jalankan skrip ini lagi.
  */
 import fs from "node:fs";
+import { providerConfig, buildLineup, isModelGratis } from "./providers.mjs";
+import { muatEnv } from "./env.mjs";
 
-const src = fs.readFileSync("server.js", "utf8");
-const ambil = (nama) => {
-  const i = src.indexOf(`const ${nama} = `);
-  if (i < 0) throw new Error(`${nama} tidak ditemukan di server.js`);
-  const start = src.indexOf("[", i);
-  let depth = 0;
-  for (let j = start; j < src.length; j++) {
-    if (src[j] === "[") depth++;
-    else if (src[j] === "]") {
-      depth--;
-      if (depth === 0) return src.slice(start, j + 1);
-    }
-  }
-  throw new Error(`${nama} tidak tertutup`);
-};
-
-const M = (model, note) => ({ model, note });
-const LINEUP = new Function("M", `return ${ambil("LINEUP")};`)(M);
-const GRATIS = new Set(
-  [...ambil("GRATIS")].length
-    ? new Function(`return ${ambil("GRATIS").replace(/^\[/, "[").replace(/\]$/, "]")};`)()
-    : []
-);
+muatEnv();
+const P = providerConfig();
+const LINEUP = buildLineup(P.id);
+const isGratis = (m) => isModelGratis(P.id, m);
 
 const esc = (s) =>
   String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-
-const isGratis = (m) => GRATIS.has(String(m).replace(/:free$/, ""));
 
 const kartu = LINEUP.map((p, i) => {
   const li = p.models
@@ -70,7 +51,7 @@ const totalGratis = LINEUP.reduce((n, p) => n + p.models.filter((m) => isGratis(
 
 const html = `<!DOCTYPE html><html lang="id"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ALL-STAR v4 — 11 Posisi · Satu Key</title>
+<title>ALL-STAR v4 — 11 Posisi · ${esc(P.label)}</title>
 <style>
  :root{--bg:#0b1020;--card:#141a2e;--line:#26304f;--tx:#e8ecf7;--mut:#96a0bd;
    --gold:#ffd76a;--grn:#5ef0a0;--vio:#c9a6ff}
@@ -124,10 +105,10 @@ const html = `<!DOCTYPE html><html lang="id"><head><meta charset="utf-8">
 <div class="top">
  <div class="kick">All-Star Lineup · v4</div>
  <h1>11 Posisi · Satu Key</h1>
- <p class="lead">Semua model di halaman ini keluar dari <b>satu provider</b>:
- <b>Experiential Labs</b> (<code>api.experientiallabs.ai/v1</code>) dengan satu API key
- <code>xpl_...</code>. Nomor 1 = pilihan utama, nomor terakhir = cadangan paling akhir.
- Tanda 🆓 berarti berbiaya $0 di free tier.</p>
+ <p class="lead">Semua model di halaman ini keluar dari <b>satu gateway</b>:
+ <b>${esc(P.label)}</b> (<code>${esc(P.baseURL.replace(/^https?:\/\//, ""))}</code>) dengan satu API key.
+ Nomor 1 = pilihan utama, nomor terakhir = cadangan paling akhir.
+ Tanda 🆓 berarti $0 di provider ini.</p>
 </div>
 <div class="kpis">
  <div class="kpi"><div class="big">1</div><div class="lbl">API key</div></div>
@@ -145,11 +126,11 @@ const html = `<!DOCTYPE html><html lang="id"><head><meta charset="utf-8">
 ${kartu.join("\n")}
 </div>
 <div class="foot">
- Dihasilkan otomatis dari <code>LINEUP</code> di <code>server.js</code> oleh <code>gen-allstar.mjs</code>.
- Kalau lineup diubah, jalankan <code>node gen-allstar.mjs</code> lagi.
+ Dihasilkan otomatis dari <code>providers.mjs</code> oleh <code>gen-allstar.mjs</code>
+ · provider aktif: <b>${esc(P.label)}</b>. Kalau lineup diubah, jalankan <code>npm run lineup</code> lagi.
 </div>
 </div></body></html>
 `;
 
 fs.writeFileSync("allstar.html", html);
-console.log(`allstar.html ditulis: ${LINEUP.length} posisi · ${total} slot · ${totalGratis} gratis`);
+console.log(`allstar.html ditulis: ${P.label} · ${LINEUP.length} posisi · ${total} slot · ${totalGratis} gratis`);
