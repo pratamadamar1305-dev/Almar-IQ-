@@ -113,15 +113,17 @@ let client = null;
 const modelCooldown = new Map();  // model → timestamp boleh dipakai lagi
 const providerCooldown = { until: 0, alasan: "" };
 
-function isConfigured() { return Boolean(key()); }
+function isConfigured() { return Boolean(key()) || Boolean(P.bolehTanpaKey); }
 
 function clientFor() {
   if (client) return client;
   client = new OpenAI({
     baseURL: PROVIDER.baseURL,
-    apiKey: key() || "belum-diisi",
+    apiKey: key() || "tanpa-key",
     timeout: 90_000,
     maxRetries: 0,
+    /* OpenRouter menghargai X-Title / HTTP-Referer; gateway lain mengabaikan. */
+    defaultHeaders: P.extraHeaders || undefined,
   });
   return client;
 }
@@ -322,17 +324,17 @@ async function runChain({ messages, position, maxTokens, temperature, budgetMs =
  * ============================================================ */
 app.disable("x-powered-by");
 app.use(helmet({ contentSecurityPolicy: false }));
-app.use(express.json({ limit: "64kb" }));
+app.use(express.json({ limit: "512kb" }));
 
-app.use(
-  "/api/",
-  rateLimit({
-    windowMs: 60_000,
-    max: 30,
-    standardHeaders: true,
-    legacyHeaders: false,
-  })
-);
+const limiter = rateLimit({
+  windowMs: 60_000,
+  max: 120,
+  standardHeaders: true,
+  legacyHeaders: false,
+  /* /api/health dipanggil berkala oleh UI — jangan makan kuota. */
+  skip: (req) => req.path === "/health",
+});
+app.use("/api/", limiter);
 
 const SYSTEM = `Kamu adalah ALMAR IQ, asisten AI yang akurat dan jujur.
 Aturan:
@@ -345,12 +347,28 @@ Aturan:
 - Utamakan jawaban yang jelas, ringkas, dan langsung.
 - Jangan menyebut verifikasi dilakukan jika memang tidak dilakukan.`;
 
+/* Batasi ukuran total, bukan cuma per pesan — 16 x 12.000 karakter bisa
+ * melebihi batas body dan model yang konteksnya pendek akan menolak. */
+const BATAS_TOTAL_KARAKTER = 48_000;
+
 function cleanMessages(messages) {
   if (!Array.isArray(messages)) return [];
-  return messages
+
+  const bersih = messages
     .filter((m) => m && (m.role === "user" || m.role === "assistant") && typeof m.content === "string")
-    .slice(-16)
-    .map((m) => ({ role: m.role, content: m.content.slice(0, 12000) }));
+    .map((m) => ({ role: m.role, content: m.content.trim().slice(0, 12_000) }))
+    .filter((m) => m.content.length > 0)
+    .slice(-16);
+
+  /* buang pesan terlama sampai muat */
+  let total = bersih.reduce((n, m) => n + m.content.length, 0);
+  while (bersih.length > 1 && total > BATAS_TOTAL_KARAKTER) {
+    total -= bersih[0].content.length;
+    bersih.shift();
+  }
+  /* pesan terakhir harus dari user */
+  while (bersih.length && bersih[bersih.length - 1].role !== "user") bersih.pop();
+  return bersih;
 }
 
 /* ============================================================
@@ -382,6 +400,11 @@ app.get("/api/health", (_req, res) => {
       aktif: id === PROVIDER.id,
     })),
     hanyaModelGratis: HANYA_GRATIS,
+    cooldown: [...modelCooldown.entries()]
+      .filter(([, t]) => t > Date.now())
+      .map(([model, t]) => ({ model, sisaDetik: Math.ceil((t - Date.now()) / 1000) })),
+    uptimeDetik: Math.round(process.uptime()),
+    node: process.version,
     positions: LINEUP.length,
     models: LINEUP.reduce((n, p) => n + p.models.length, 0),
     slots: LINEUP.reduce((n, p) => n + p.models.length, 0),
@@ -402,16 +425,80 @@ app.get("/api/lineup", (_req, res) => {
         gratis: isGratis(m.model),
         catatan: m.note,
         siap: isConfigured(),
+        cooldown: inCooldown(m.model),
       })),
     })),
+  });
+});
+
+/* Katalog model yang BENAR-BENAR ada di gateway aktif, plus diff lineup.
+ * Dipakai UI untuk menandai slot yang pasti 404 dan halaman /models. */
+let cacheKatalog = { at: 0, ids: null, error: null };
+
+async function ambilKatalog({ paksa = false } = {}) {
+  const TTL = 5 * 60_000;
+  if (!paksa && cacheKatalog.ids && Date.now() - cacheKatalog.at < TTL) return cacheKatalog;
+
+  if (!isConfigured() && !P.bolehTanpaKey) {
+    cacheKatalog = { at: Date.now(), ids: null, error: "key belum diisi" };
+    return cacheKatalog;
+  }
+  try {
+    const r = await clientFor().models.list();
+    const ids = (r?.data || []).map((m) => m.id).filter(Boolean).sort();
+    cacheKatalog = { at: Date.now(), ids, error: null };
+  } catch (e) {
+    cacheKatalog = {
+      at: Date.now(),
+      ids: null,
+      error: e?.status ? `HTTP ${e.status}` : (e?.message || String(e)).slice(0, 120),
+    };
+  }
+  return cacheKatalog;
+}
+
+app.get("/api/models", async (req, res) => {
+  const paksa = /^(1|true|yes)$/i.test(String(req.query?.refresh || ""));
+  const k = await ambilKatalog({ paksa });
+  const set = k.ids ? new Set(k.ids) : null;
+
+  const posisi = LINEUP.map((p) => ({
+    key: p.key,
+    label: p.label,
+    models: p.models.map((m, i) => ({
+      slot: i + 1,
+      model: m.model,
+      gratis: isGratis(m.model),
+      ada: set ? set.has(m.model) : null,
+    })),
+  }));
+
+  const semua = LINEUP.flatMap((p) => p.models.map((m) => m.model));
+  const hilang = set ? [...new Set(semua.filter((m) => !set.has(m)))].sort() : [];
+
+  res.json({
+    provider: { id: P.id, label: P.label, baseURL: P.baseURL },
+    total: k.ids?.length ?? null,
+    error: k.error,
+    diambil: k.at ? new Date(k.at).toISOString() : null,
+    ids: k.ids ? k.ids.slice(0, 500) : null,
+    posisi,
+    lineupHilang: hilang,
+    lineupCocok: set ? semua.length - semua.filter((m) => !set.has(m)).length : null,
+    lineupTotal: semua.length,
   });
 });
 
 app.post("/api/chat", async (req, res) => {
   if (!isConfigured()) {
     return res.status(503).json({
-      error: `Key belum diisi. Buat file .env di folder ini, isi satu baris: ${PROVIDER.env}=xpl_... lalu jalankan ulang npm start.`,
+      error:
+        `Key ${PROVIDER.label} belum diisi.\n` +
+        `Buat file .env di folder ini, isi: ${PROVIDER.env}=...\n` +
+        `Atau jalankan: npm run setup`,
       env: PROVIDER.env,
+      provider: PROVIDER.id,
+      daftar: PROVIDER.daftar || null,
     });
   }
 
@@ -467,6 +554,7 @@ app.post("/api/chat", async (req, res) => {
       source: "model",
       meta: {
         provider: hasil.providerLabel,
+        providerId: P.id,
         position: hasil.position,
         slot: hasil.slot,
         model: hasil.model,
@@ -482,7 +570,11 @@ app.post("/api/chat", async (req, res) => {
 
     if (err?.keyDitolak) {
       return res.status(401).json({
-        error: `Key ${PROVIDER.env} ditolak. Buat key baru di https://platform.experientiallabs.ai/settings/api-keys lalu tempel di .env.`,
+        error:
+          `Key ${PROVIDER.env} ditolak oleh ${P.label}.\n` +
+          `Buat key baru di ${P.daftar || "dashboard provider"} lalu tempel di .env.`,
+        provider: P.id,
+        daftar: P.daftar || null,
       });
     }
     if (err?.semuaKredit) {
@@ -522,6 +614,7 @@ app.post("/api/chat", async (req, res) => {
   }
 });
 
+/* Endpoint /api/* yang tidak dikenal → JSON, bukan HTML 404. */
 // Safe calculator: only arithmetic expressions, no eval of user content.
 app.post("/api/calculate", (req, res) => {
   const expr = String(req.body?.expression || "").trim();
@@ -530,6 +623,10 @@ app.post("/api/calculate", (req, res) => {
   }
   const s = expr.replace(/,/g, ".").replace(/\^/g, "**");
   if (!/^[0-9+\-*/%().\s*]+$/.test(s)) {
+    return res.status(400).json({ error: "Ekspresi tidak didukung." });
+  }
+  /* cegah 9****3 (bisa jadi error sintaks / lambat) */
+  if (/\*\*\s*\*/.test(s) || s.length > 200) {
     return res.status(400).json({ error: "Ekspresi tidak didukung." });
   }
   try {
@@ -541,27 +638,85 @@ app.post("/api/calculate", (req, res) => {
   }
 });
 
+/* Endpoint /api/* yang tidak dikenal → JSON, bukan HTML 404. */
+app.use("/api/", (_req, res) => res.status(404).json({ error: "Endpoint tidak ditemukan." }));
+
 /* Static file dengan proteksi.
  * JANGAN pakai express.static(".") tanpa ini — /.env akan tersaji lewat HTTP
  * dan API key kamu bocor ke siapa pun yang membuka URL-nya. */
+/* Hanya aset web yang boleh disajikan. Daftar-putih ini lebih aman daripada
+ * daftar-hitam: file baru (.mjs, .log, .bak, hasil backup) otomatis tidak
+ * pernah bisa diunduh lewat HTTP. */
+const EKSTENSI_BOLEH = new Set([
+  ".html", ".css", ".js", ".mjs", // index.html boleh memuat /app.js kalau nanti dipisah
+  ".png", ".jpg", ".jpeg", ".webp", ".gif", ".svg", ".ico",
+  ".woff", ".woff2", ".ttf", ".webmanifest", ".json",
+]);
+
 app.use((req, res, next) => {
-  const p = decodeURIComponent(req.path || "");
-  const terlarang =
-    p.includes("..") ||
-    /^\/\./.test(p) || // sembarang dotfile (.env, .git, ...)
-    /^\/(package(-lock)?\.json|package\.json|server\.js|check-keys\.js|node_modules)/i.test(p);
-  if (terlarang) return res.status(404).json({ error: "Tidak ditemukan." });
+  let p;
+  try {
+    p = decodeURIComponent(req.path || "");
+  } catch {
+    return res.status(400).json({ error: "Permintaan tidak valid." });
+  }
+
+  if (p.includes("..") || p.includes("\0") || /^\/\./.test(p)) {
+    return res.status(404).json({ error: "Tidak ditemukan." });
+  }
+
+  const nama = p.split("/").pop() || "";
+  const titik = nama.lastIndexOf(".");
+  const ekst = titik >= 0 ? nama.slice(titik).toLowerCase() : "";
+
+  if (ekst && !EKSTENSI_BOLEH.has(ekst)) {
+    return res.status(404).json({ error: "Tidak ditemukan." });
+  }
+
+  const relatif = p.slice(1);
+  const diSubfolder = relatif.includes("/");
+  const folderAtas = relatif.split("/")[0];
+
+  /* Subfolder yang boleh diakses hanya ini (aset UI). Semua kode server,
+   * node_modules, .git, dsb. tidak pernah tersaji. */
+  const FOLDER_BOLEH = new Set(["assets", "img", "fonts", "static"]);
+
+  if (diSubfolder && !FOLDER_BOLEH.has(folderAtas)) {
+    return res.status(404).json({ error: "Tidak ditemukan." });
+  }
+  /* Di root hanya halaman .html — server.js, providers.mjs, *.json dan
+   * sejenisnya tidak pernah disajikan. */
+  if (!diSubfolder && ekst && ekst !== ".html") {
+    return res.status(404).json({ error: "Tidak ditemukan." });
+  }
+
   next();
 });
 app.use(express.static(".", { dotfiles: "deny", index: false }));
 
-const HALAMAN_UTAMA = ["ALMAR_IQ_Secure.html", "index.html"].find((f) => fs.existsSync(f));
+/* app.html = UI baru (satu file, tanpa CDN). ALMAR_IQ_Secure.html dan
+ * index.html tetap dilayani lewat /secure dan /classic supaya tidak hilang. */
+const HALAMAN_UTAMA = ["app.html", "ALMAR_IQ_Secure.html", "index.html"].find((f) => fs.existsSync(f));
 const kirimHalaman = (_req, res) => {
   if (HALAMAN_UTAMA) return res.sendFile(HALAMAN_UTAMA, { root: "." });
-  res.type("html").send("<h1>ALMAR IQ</h1><p>Letakkan ALMAR_IQ_Secure.html di folder ini.</p>");
+  res.type("html").send("<h1>ALMAR IQ</h1><p>Letakkan app.html di folder ini.</p>");
 };
 app.get("/", kirimHalaman);
 app.get("/chat", kirimHalaman);
+/* /models dan /lineup dilayani halaman utama juga — UI membaca path */
+app.get("/models", kirimHalaman);
+app.get("/lineup", kirimHalaman);
+
+/* Halaman lama tetap bisa dibuka, tidak ada yang hilang. */
+function kirimFile(nama) {
+  return (_req, res) =>
+    fs.existsSync(nama)
+      ? res.sendFile(nama, { root: "." })
+      : res.status(404).json({ error: "Halaman tidak tersedia." });
+}
+app.get("/secure", kirimFile("ALMAR_IQ_Secure.html"));
+app.get("/classic", kirimFile("index.html"));
+app.get("/allstar", kirimFile("allstar.html"));
 
 /* Buka browser bawaan: Termux punya `termux-open-url`, desktop punya `open`/`xdg-open`. */
 function bukaBrowser(url) {

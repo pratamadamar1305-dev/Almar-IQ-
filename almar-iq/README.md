@@ -1,7 +1,9 @@
-# ALMAR IQ — Verified AI
+# ALMAR IQ v5 — Verified AI
 
-Asisten AI dengan **satu API key, satu gateway**. Semua gateway OpenAI-compatible,
-jadi cukup ganti `baseURL` + key:
+Asisten AI dengan **satu API key, satu gateway**. UI baru ada di `app.html`:
+satu file, tanpa CDN, tanpa Google Fonts — jalan penuh saat offline di Termux.
+
+Semua gateway di bawah ini OpenAI-compatible, jadi cukup ganti `baseURL` + key:
 
 | Provider | Base URL | Key | Catatan |
 |---|---|---|---|
@@ -19,8 +21,18 @@ npm install
 npm run setup        →  pilih provider + pasang API key (input tersembunyi)
 npm run check        →  cek key + tes satu model per posisi
 npm run models       →  lihat id model yang BENAR-BENAR ada di provider itu
-npm start            →  http://localhost:3000   (UI Lumina Nexus langsung tampil)
+npm start            →  http://localhost:3000
 ```
+
+### Halaman
+
+| URL | Isi |
+|---|---|
+| `/` | **UI baru** — obrolan, pemilih 11 posisi, toggle Think/Detail/General/Coding |
+| `/models` | katalog model gateway + penanda slot yang bakal 404 |
+| `/secure` | UI Lumina Nexus lama (2,2 MB, pakai CDN) — masih ada |
+| `/classic` | `index.html` polos versi lama |
+| `/allstar` | halaman ringkasan lineup |
 
 **Pakai di HP Android (Termux)?** Panduan dari nol: [`PANDUAN-TERMUX.md`](PANDUAN-TERMUX.md)
 
@@ -136,7 +148,8 @@ sisi server, dan server sudah memblokir `/.env` lewat HTTP (`curl localhost:3000
 
 | Endpoint | Fungsi |
 |---|---|
-| `GET /api/health` | status server, provider aktif, key terbaca atau belum, daftar gateway |
+| `GET /api/health` | status server, provider aktif, key terbaca atau belum, daftar gateway, cooldown |
+| `GET /api/models` | katalog asli dari `/v1/models` + diff lineup (`?refresh=1` untuk paksa) |
 | `GET /api/lineup` | 11 posisi + daftar model tiap posisi (ditandai gratis/kredit) |
 | `POST /api/chat` | kirim pesan, terima jawaban |
 | `POST /api/calculate` | kalkulator aman (tanpa `eval`) |
