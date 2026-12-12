@@ -182,8 +182,15 @@ button{font:inherit;color:inherit}
   font:10.5px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3);
 }
 .turn .who .rule{flex:1;height:1px;background:var(--line-soft)}
-.turn .who .meta{letter-spacing:.02em;text-transform:none;color:var(--ink-3)}
-.turn .who .meta b{color:var(--ink-2);font-weight:500}
+.turn .who .meta{display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end;letter-spacing:0;text-transform:none}
+.turn .who .chip{
+  font:10px/1.7 var(--mono);letter-spacing:.02em;
+  border:1px solid var(--line);border-radius:4px;padding:0 5px;color:var(--ink-3);
+  white-space:nowrap;
+}
+.turn .who .chip.m{color:var(--ink-2);border-color:var(--ink-3)}
+.turn .who .chip.w{color:var(--warn);border-color:color-mix(in srgb,var(--warn) 38%,transparent)}
+.turn .who .chip.f{color:var(--ok);border-color:color-mix(in srgb,var(--ok) 38%,transparent)}
 
 /* pesan pengguna: blok dengan garis aksen kiri, bukan gelembung */
 .turn.user .body{
@@ -284,6 +291,15 @@ button{font:inherit;color:inherit}
 .starts button:hover svg{stroke:var(--accent);transform:translateX(2px)}
 
 /* ════════════════════ komposer ════════════════════ */
+.jump{
+  position:absolute;right:22px;bottom:calc(118px + var(--safe-b));z-index:20;
+  width:34px;height:34px;display:grid;place-items:center;
+  border:1px solid var(--line);border-radius:50%;
+  background:var(--surface);color:var(--ink-2);cursor:pointer;
+  box-shadow:0 6px 18px -8px rgba(0,0,0,.6);transition:.15s;
+}
+.jump:hover{color:var(--ink);border-color:var(--ink-3);transform:translateY(-1px)}
+.jump svg{width:15px;height:15px}
 .composer{flex:0 0 auto;padding:10px 24px calc(16px + var(--safe-b));background:var(--bg)}
 .composer-in{max-width:748px;margin:0 auto}
 .field{
@@ -325,6 +341,11 @@ button{font:inherit;color:inherit}
   font:10.5px/1.5 var(--mono);color:var(--ink-3);
 }
 .hint .r{margin-left:auto;text-align:right}
+kbd{
+  font:10px/1.5 var(--mono);color:var(--ink-2);
+  border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;
+  padding:1px 4px;background:var(--surface-2);white-space:nowrap;
+}
 
 /* ════════════════════ halaman model ════════════════════ */
 .page{flex:1;min-height:0;overflow-y:auto;padding:28px 24px 60px}
@@ -352,6 +373,15 @@ button{font:inherit;color:inherit}
 .btn:hover{border-color:var(--ink-3);background:var(--surface-2)}
 .btn svg{width:13px;height:13px;stroke:var(--ink-2)}
 .btn:disabled{opacity:.5;cursor:default}
+
+.guide{
+  border:1px solid var(--line);border-left:2px solid var(--warn);
+  border-radius:var(--r-sm);background:var(--surface);
+  padding:12px 14px;margin:-8px 0 22px;
+  font-size:12.5px;line-height:1.65;color:var(--ink-2);
+}
+.guide b{color:var(--ink);font-weight:600}
+.guide code{font:11.5px var(--mono);background:var(--surface-2);border:1px solid var(--line-soft);border-radius:4px;padding:1px 5px}
 
 .blok{border-top:1px solid var(--line);padding:16px 0 6px}
 .blok-h{display:flex;align-items:center;gap:10px;margin-bottom:10px}
@@ -484,6 +514,10 @@ button{font:inherit;color:inherit}
       <div class="thread" id="thread" aria-live="polite" aria-relevant="additions"></div>
     </section>
 
+    <button class="jump" id="jump" aria-label="Ke pesan terbaru" style="display:none">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M6 13l6 6 6-6"/></svg>
+    </button>
+
     <div class="composer" id="composer">
       <div class="composer-in">
         <div class="field">
@@ -501,7 +535,7 @@ button{font:inherit;color:inherit}
           </div>
         </div>
         <div class="hint">
-          <span id="hintLeft">Enter kirim · Shift+Enter baris baru</span>
+          <span id="hintLeft"><kbd>Enter</kbd> kirim · <kbd>Shift</kbd>+<kbd>Enter</kbd> baris baru</span>
           <span class="r" id="hintRight">posisi otomatis</span>
         </div>
       </div>
@@ -512,6 +546,7 @@ button{font:inherit;color:inherit}
       <div class="page-in">
         <h1>Katalog model</h1>
         <p class="lead" id="modelsLead">Memuat…</p>
+        <div class="guide" id="modelsGuide" style="display:none"></div>
         <div class="tools">
           <div class="search">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
@@ -674,8 +709,16 @@ function drawer(open) {
 $("#burger").onclick = () => drawer(!rail.classList.contains("open"));
 scrim.onclick = () => drawer(false);
 addEventListener("keydown", (e) => {
-  if (e.key === "Escape") { drawer(false); return; }
+  if (e.key === "Escape") {
+    if (rail.classList.contains("open")) { drawer(false); return; }
+    if (S.busy) { S.abort?.abort(); return; }
+  }
   if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); resetChat(); }
+  /* "/" untuk lompat ke kotak tulis, asal tidak sedang mengetik */
+  if (e.key === "/" && !/^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName || "")) {
+    e.preventDefault();
+    prompt.focus();
+  }
 });
 
 /* ══════════════════════════════════════════════════════════════
@@ -688,6 +731,12 @@ const composer = $("#composer");
 function nearBottom() {
   return scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < 120;
 }
+function perbaruiJump() {
+  const j = $("#jump");
+  if (j) j.style.display = nearBottom() ? "none" : "grid";
+}
+scroller.addEventListener("scroll", perbaruiJump, { passive: true });
+$("#jump").onclick = () => { scroller.scrollTop = scroller.scrollHeight; };
 function toBottom(force) {
   if (force || nearBottom()) scroller.scrollTop = scroller.scrollHeight;
 }
@@ -728,16 +777,21 @@ function renderTurn(m, idx) {
   }
 
   const meta = m.meta || {};
-  const bits = [];
-  if (meta.position) bits.push(esc(meta.position.split(" · ")[0].toLowerCase()));
-  if (meta.slot) bits.push("slot " + meta.slot);
-  if (meta.model) bits.push("<b>" + esc(meta.model) + "</b>");
-  if (meta.latencyMs) bits.push((meta.latencyMs / 1000).toFixed(1) + "s");
-  if (meta.attempts > 1) bits.push(meta.attempts - 1 + " dilewati");
+  const pil = [];
+  if (meta.position) pil.push(["", esc(meta.position.split(" · ")[0].toLowerCase())]);
+  if (meta.slot) pil.push(["", "slot " + meta.slot]);
+  if (meta.model) pil.push(["m", esc(meta.model)]);
+  if (meta.latencyMs) pil.push(["", (meta.latencyMs / 1000).toFixed(1) + "s"]);
+  if (meta.attempts > 1) pil.push(["w", meta.attempts - 1 + " dilewati"]);
+  if (meta.gratis) pil.push(["f", "$0"]);
 
   el.innerHTML =
     '<div class="who"><span>almar</span><span class="rule"></span>' +
-      (bits.length ? '<span class="meta">' + bits.join(" · ") + "</span>" : "") +
+      (pil.length
+        ? '<span class="meta">' +
+          pil.map(([k, t]) => '<span class="chip' + (k ? " " + k : "") + '">' + t + "</span>").join("") +
+          "</span>"
+        : "") +
     "</div>" +
     '<div class="body">' + markdown(m.content) + "</div>" +
     '<div class="acts">' +
@@ -754,6 +808,7 @@ function renderThread() {
   thread.innerHTML = "";
   S.msgs.forEach((m, i) => thread.appendChild(renderTurn(m, i)));
   toBottom(true);
+  perbaruiJump();
 }
 
 function addMsg(m) {
@@ -829,18 +884,37 @@ function setBusy(on) {
   send.innerHTML = on
     ? '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="7" y="7" width="10" height="10" rx="1.5"/></svg>'
     : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h14M13 6l6 6-6 6"/></svg>';
-  $("#hintLeft").textContent = on
-    ? "sedang memproses — tekan ■ untuk berhenti"
-    : SENTUH ? "tekan kirim untuk mengirim" : "Enter kirim · Shift+Enter baris baru";
+  $("#hintLeft").innerHTML = on
+    ? "sedang memproses — <kbd>Esc</kbd> untuk berhenti"
+    : SENTUH
+      ? "tekan tombol kirim"
+      : "<kbd>Enter</kbd> kirim · <kbd>Shift</kbd>+<kbd>Enter</kbd> baris baru";
 }
 
-function workingEl() {
+let kerjaTimer = null;
+function workingEl(posLabel) {
   const el = document.createElement("div");
   el.className = "turn ai";
   el.id = "working";
   el.innerHTML =
-    '<div class="who"><span>almar</span><span class="rule"></span><span class="meta">mencoba antrean model</span></div>' +
-    '<div class="body"><span class="working"><span class="pulse"></span>memproses…</span></div>';
+    '<div class="who"><span>almar</span><span class="rule"></span>' +
+      '<span class="meta"><span class="chip">' + esc(posLabel || "otomatis") + "</span></span></div>" +
+    '<div class="body"><span class="working"><span class="pulse"></span>' +
+      '<span id="kerjaTeks">memproses…</span> <span id="kerjaDetik" style="opacity:.6">0s</span></span></div>';
+  el.dataset.mulai = String(Date.now());
+
+  clearInterval(kerjaTimer);
+  kerjaTimer = setInterval(() => {
+    const d = document.getElementById("kerjaDetik");
+    const t = document.getElementById("kerjaTeks");
+    const w = document.getElementById("working");
+    if (!d || !w) { clearInterval(kerjaTimer); return; }
+    const detik = (Date.now() - Number(w.dataset.mulai)) / 1000;
+    d.textContent = detik.toFixed(0) + "s";
+    if (detik > 6 && t) t.textContent = "model pertama lambat, mencoba berikutnya…";
+    if (detik > 18 && t) t.textContent = "masih mencoba antrean…";
+  }, 500);
+
   return el;
 }
 
@@ -859,8 +933,18 @@ async function kirim(teks) {
   $("#hintRight").textContent = "mengirim…";
 
   addMsg({ role: "user", content: isi });
-  thread.appendChild(workingEl());
+  const posAktif = S.pos ? ($("#posList [aria-pressed=true] .nm")?.textContent || "otomatis") : "otomatis";
+  const waktuMulaiKerja = Date.now();
+  thread.appendChild(workingEl(posAktif));
   toBottom(true);
+
+  /* Jangan biarkan indikator berkedip hilang-muncul kalau jawaban datang
+   * sangat cepat — mata membacanya sebagai kedipan, bukan sebagai proses. */
+  const MIN_TAMPIL = 320;
+  const tungguMinimal = async () => {
+    const sisa = MIN_TAMPIL - (Date.now() - waktuMulaiKerja);
+    if (sisa > 0) await new Promise((r) => setTimeout(r, sisa));
+  };
 
   const t0 = Date.now();
   S.abort = new AbortController();
@@ -881,6 +965,8 @@ async function kirim(teks) {
     });
 
     const data = await res.json().catch(() => ({}));
+    await tungguMinimal();
+    clearInterval(kerjaTimer);
     $("#working")?.remove();
 
     if (!res.ok) {
@@ -901,6 +987,8 @@ async function kirim(teks) {
     $("#hintRight").textContent =
       data.meta?.attempts > 1 ? data.meta.attempts - 1 + " model dilewati" : "selesai";
   } catch (err) {
+    await tungguMinimal();
+    clearInterval(kerjaTimer);
     $("#working")?.remove();
     const stopped = err?.name === "AbortError";
     addMsg({
@@ -1078,14 +1166,39 @@ function gambarModels() {
   const ada = k?.ids ? new Set(k.ids) : null;
   const beku = new Set((S.health?.cooldown || []).map((c) => c.model));
 
+  const cadangan = !ada || k?.sumber === "cadangan";
+
   if (k?.error) {
-    lead.innerHTML = "Katalog tidak terbaca — <b>" + esc(k.error) + "</b>. Daftar di bawah masih lineup cadangan.";
-  } else if (ada) {
     lead.innerHTML =
-      "<b>" + k.total + "</b> model di gateway · <b>" + (k.lineupCocok ?? 0) + "/" + k.lineupTotal +
-      "</b> slot terpakai" + (k.posisiKosong?.length ? " · <b>" + k.posisiKosong.length + " posisi kosong</b>" : "");
+      '<span style="color:var(--err)">Katalog gateway tidak terbaca</span> — <b>' + esc(k.error) + "</b>" +
+      '<br><span style="color:var(--ink-3)">Daftar di bawah masih <b>lineup cadangan</b>, bukan dari katalog lu. ' +
+      "Jalankan freeLLMAPI dulu, lalu tekan Segarkan.</span>";
+  } else if (ada && !cadangan) {
+    const sisa = k.lineupTotal - (k.lineupCocok ?? 0);
+    lead.innerHTML =
+      "<b>" + k.total + "</b> model di gateway · lineup disusun dari katalog · <b style=\"color:" +
+      (sisa ? "var(--warn)" : "var(--ok)") + "\">" + (k.lineupCocok ?? 0) + "/" + k.lineupTotal + "</b> slot cocok" +
+      (k.posisiKosong?.length ? " · <b style=\"color:var(--err)\">" + k.posisiKosong.length + " posisi kosong</b>" : "");
   } else {
-    lead.textContent = "Menampilkan lineup cadangan (katalog gateway tidak tersedia).";
+    lead.innerHTML =
+      '<span style="color:var(--warn)">Lineup cadangan</span> — katalog gateway belum terbaca. ' +
+      "Model bertanda <b>tidak ada</b> di bawah akan dilewati otomatis.";
+  }
+
+  /* panduan singkat: kenapa ada yang "tidak ada" dan apa yang harus dilakukan */
+  const panduan = $("#modelsGuide");
+  if (panduan) {
+    if (cadangan) {
+      panduan.style.display = "block";
+      panduan.innerHTML =
+        "<b>Kenapa banyak yang tidak ada?</b> Lineup masih memakai daftar cadangan bawaan, bukan katalog gateway lu. " +
+        "Server menyusun ulang lineup dari <code>/v1/models</code> begitu gateway bisa dihubungi." +
+        "<br><b>Cara memperbaiki:</b> nyalakan freeLLMAPI di sesi Termux lain " +
+        "(<code>cd ~/freellmapi &amp;&amp; npm run dev -w server</code>), lalu tekan <b>Segarkan</b>. " +
+        "Server juga mencoba sendiri tiap kali kamu membuka chat atau halaman ini.";
+    } else {
+      panduan.style.display = "none";
+    }
   }
 
   const cocok = (id) => !FILTER || id.toLowerCase().includes(FILTER);
@@ -1102,7 +1215,9 @@ function gambarModels() {
       "</div>" +
       '<div class="rows">' +
         rows.map((m) => {
-          const hilang = ada ? !ada.has(m.model) : false;
+          /* Hanya tandai 'tidak ada' kalau katalog benar-benar terbaca.
+           * Saat lineup masih cadangan, semua tanda akan menyesatkan. */
+          const hilang = ada && !cadangan ? !ada.has(m.model) : false;
           const dingin = beku.has(m.model);
           return '<div class="row" data-copy="' + esc(m.model) + '" title="klik untuk menyalin">' +
             '<span class="s">' + m.slot + "</span>" +

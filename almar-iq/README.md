@@ -1,4 +1,4 @@
-# ALMAR IQ v6 — Verified AI
+# ALMAR IQ v6.1 — Verified AI
 
 Asisten AI dengan **satu API key, satu gateway**.
 
@@ -35,7 +35,7 @@ npm start            →  http://localhost:3000
 | URL | Isi |
 |---|---|
 | `/` | **UI baru** — obrolan, pemilih 11 posisi, toggle Think/Detail/General/Coding |
-| `/models` | katalog model gateway + penanda slot yang bakal 404 |
+| `/models` | katalog model gateway + status lineup + panduan perbaikan |
 | `/secure` | UI Lumina Nexus lama (2,2 MB, pakai CDN) — masih ada |
 | `/classic` | `index.html` polos versi lama |
 | `/allstar` | halaman ringkasan lineup |
@@ -49,6 +49,8 @@ npm start            →  http://localhost:3000
 - Tema terang/gelap mengikuti sistem, bisa dipaksa dan tersimpan
 - `Ctrl/Cmd + K` = percakapan baru
 - Halaman **Katalog model**: cari id, tandai model yang tidak ada / sedang cooldown, klik untuk menyalin id
+- Indikator proses menampilkan posisi aktif, detik berjalan, dan pesan saat antrean melambat
+- Tombol lompat ke pesan terbaru saat membaca riwayat panjang
 
 Riwayat percakapan dan preferensi disimpan di `localStorage` perangkat, bukan di server.
 
