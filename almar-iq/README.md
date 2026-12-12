@@ -8,8 +8,16 @@ berikutnya di posisi yang sama. Pengguna tidak melihat error selama masih ada sa
 
 ```bash
 npm install
+npm run setup        →  pasang API key (input tersembunyi)
 npm start            →  http://localhost:3000   (UI Lumina Nexus langsung tampil)
 npm run check        →  cek key + tes model mana yang hidup
+```
+
+**Pakai di HP Android (Termux)?** Ada panduan dari nol:
+[`PANDUAN-TERMUX.md`](PANDUAN-TERMUX.md) — atau langsung:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/pratamadamar1305-dev/Almar-IQ-/arena/56ee0aef-almar-iq/install-termux.sh -o install-termux.sh && bash install-termux.sh
 ```
 
 ---
@@ -109,6 +117,17 @@ sisi server, dan server sudah memblokir `/.env` lewat HTTP (`curl localhost:3000
 | `model: "..."` | paksa satu slug model tertentu |
 
 Respons: `{ answer, verified, source, meta: { provider, position, slot, model, gratis, latencyMs, attempts, usage } }`
+
+### Variabel opsional
+
+| Variabel | Default | Fungsi |
+|---|---|---|
+| `PORT` | `3000` | port server |
+| `HOST` | `127.0.0.1` | isi `0.0.0.0` untuk bisa diakses perangkat lain di Wi-Fi |
+| `BUKA_BROWSER` | mati | isi `1` untuk otomatis membuka browser (enak di Termux) |
+| `HANYA_MODEL_GRATIS` | mati | isi `1` untuk hanya memakai model $0 |
+| `MAX_OUTPUT_TOKENS` | `1500` | batas panjang jawaban |
+| `TEMPERATURE` | `0.2` | kreativitas jawaban |
 
 ---
 

@@ -20,6 +20,7 @@ import rateLimit from "express-rate-limit";
 import helmet from "helmet";
 import OpenAI from "openai";
 import fs from "node:fs";
+import { spawn } from "node:child_process";
 
 /* ============================================================
  * 0. PEMBACA .env — tanpa dependency tambahan
@@ -46,6 +47,11 @@ muatEnv();
 
 const app = express();
 const PORT = Number(process.env.PORT || 3000);
+/* HOST=0.0.0.0 membuka akses dari perangkat lain di Wi-Fi yang sama (mis. HP → laptop).
+ * Default 127.0.0.1 = hanya perangkat ini yang bisa mengakses. */
+const HOST = process.env.HOST || "127.0.0.1";
+/* BUKA_BROWSER=1 → otomatis membuka browser saat server siap (enak di Termux). */
+const BUKA_BROWSER = /^(1|true|yes)$/i.test(process.env.BUKA_BROWSER || "");
 const MAX_OUTPUT_TOKENS = Number(process.env.MAX_OUTPUT_TOKENS || 1500);
 const DEFAULT_TEMPERATURE = Number(process.env.TEMPERATURE || 0.2);
 const BUDGET_MS = Number(process.env.SERVER_BUDGET_MS || 24000);
@@ -672,9 +678,37 @@ const kirimHalaman = (_req, res) => {
 app.get("/", kirimHalaman);
 app.get("/chat", kirimHalaman);
 
-app.listen(PORT, () => {
+/* Buka browser bawaan: Termux punya `termux-open-url`, desktop punya `open`/`xdg-open`. */
+function bukaBrowser(url) {
+  const percobaan =
+    process.platform === "darwin"
+      ? [["open", [url]]]
+      : process.platform === "win32"
+      ? [["cmd", ["/c", "start", "", url]]]
+      : [
+          ["termux-open-url", [url]], // Android / Termux
+          ["xdg-open", [url]],        // Linux desktop
+        ];
+  for (const [cmd, arg] of percobaan) {
+    try {
+      const p = spawn(cmd, arg, { stdio: "ignore", detached: true });
+      p.on("error", () => {});
+      p.unref();
+      return true;
+    } catch {
+      /* coba berikutnya */
+    }
+  }
+  return false;
+}
+
+app.listen(PORT, HOST, () => {
   const siap = isConfigured();
-  console.log(`ALMAR IQ berjalan di http://localhost:${PORT}`);
+  const lokal = `http://localhost:${PORT}`;
+  console.log(`ALMAR IQ berjalan di ${lokal}`);
+  if (HOST === "0.0.0.0") {
+    console.log(`Terbuka di jaringan lokal (port ${PORT}). Cek IP:  ifconfig wlan0 | grep inet`);
+  }
   console.log(`Provider: ${PROVIDER.label} (${PROVIDER.baseURL})`);
   console.log(
     `Lineup: ${LINEUP.length} posisi · ${LINEUP.reduce((n, p) => n + p.models.length, 0)} slot model`
@@ -685,4 +719,6 @@ app.listen(PORT, () => {
       : `Key: ❌ belum ada — buat .env lalu isi ${PROVIDER.env}=xpl_...`
   );
   if (HANYA_GRATIS) console.log("Mode: HANYA_MODEL_GRATIS=1 (tidak menyentuh kredit)");
+  console.log("Berhenti: Ctrl+C");
+  if (BUKA_BROWSER) bukaBrowser(lokal);
 });

@@ -17,6 +17,7 @@ npm start         # → http://localhost:3000 (UI Lumina Nexus)
 ```
 
 - Panduan lengkap: [`almar-iq/README.md`](almar-iq/README.md)
+- **Di HP Android (Termux):** [`almar-iq/PANDUAN-TERMUX.md`](almar-iq/PANDUAN-TERMUX.md)
 - Ambil key: https://platform.experientiallabs.ai/settings/api-keys
 - Ringkasan lineup 11 posisi: [`almar-iq/allstar.html`](almar-iq/allstar.html)
 - **Key hanya di `.env`** — jangan pernah di HTML, JS browser, atau `localStorage`.
