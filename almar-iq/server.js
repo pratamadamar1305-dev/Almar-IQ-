@@ -95,10 +95,17 @@ function imbuhSkor(model, delta) {
   skorModel.set(model, s);
 }
 
+/**
+ * Bangun ulang lineup dari katalog.
+ * Berjenjang: coba maks 6 dulu; kalau ada posisi kosong, ulangi dengan
+ * batas lebih besar supaya tidak ada posisi yang mandek kosong.
+ */
 function bangunUlangLineup() {
   if (!KATALOG.ids?.length) return false;
   try {
-    const baru = buildLineup(P.id, KATALOG.ids, { skor: skorModel });
+    let baru = buildLineup(P.id, KATALOG.ids, { skor: skorModel, maks: 6 });
+    let adaKosong = baru.some((p) => !p.models.length);
+    if (adaKosong) baru = buildLineup(P.id, KATALOG.ids, { skor: skorModel, maks: 10 });
     const kosong = baru.filter((p) => !p.models.length).map((p) => p.label);
     LINEUP = baru;
     console.log(
@@ -494,9 +501,13 @@ app.get("/api/health", (_req, res) => {
   });
 });
 
-app.get("/api/lineup", (_req, res) => {
+app.get("/api/lineup", async (_req, res) => {
+  await pastikanLineupSegar();
   res.json({
     provider: PROVIDER.label,
+    providerId: P.id,
+    sumber: KATALOG.ids?.length ? "katalog" : "cadangan",
+    katalogError: KATALOG.error,
     total: LINEUP.reduce((n, p) => n + p.models.length, 0),
     positions: LINEUP.map((p) => ({
       key: p.key,
@@ -516,6 +527,34 @@ app.get("/api/lineup", (_req, res) => {
 
 /* Katalog model yang BENAR-BENAR ada di gateway aktif, plus diff lineup.
  * Dipakai UI untuk menandai slot yang pasti 404 dan halaman /models. */
+/**
+ * Pastikan lineup sudah disusun dari katalog nyata.
+ * Dipanggil sebelum melayani /api/lineup dan /api/chat: kalau tadi
+ * gateway belum siap saat start, sekarang dicoba lagi tanpa perlu
+ * restart server.
+ */
+let sedangMenyusun = null;
+async function pastikanLineupSegar() {
+  if (KATALOG.ids?.length) return true;
+  if (!isConfigured()) return false;
+  if (sedangMenyusun) return sedangMenyusun;
+
+  sedangMenyusun = (async () => {
+    /* jangan spam gateway: minimal 20 detik antar percobaan */
+    if (KATALOG.at && Date.now() - KATALOG.at < 20_000) return false;
+    const k = await ambilKatalog({ paksa: true, ttl: 0 });
+    if (k.ids?.length) {
+      bangunUlangLineup();
+      return true;
+    }
+    return false;
+  })().finally(() => {
+    sedangMenyusun = null;
+  });
+
+  return sedangMenyusun;
+}
+
 async function ambilKatalog({ paksa = false, ttl = 5 * 60_000 } = {}) {
   if (!paksa && KATALOG.ids && Date.now() - KATALOG.at < ttl) return KATALOG;
 
@@ -539,8 +578,13 @@ async function ambilKatalog({ paksa = false, ttl = 5 * 60_000 } = {}) {
 
 app.get("/api/models", async (req, res) => {
   const paksa = /^(1|true|yes)$/i.test(String(req.query?.refresh || ""));
+  if (!paksa) await pastikanLineupSegar();
   const k = await ambilKatalog({ paksa });
-  if (paksa) bangunUlangLineup();
+
+  /* Katalog berhasil dibaca → lineup WAJIB disegarkan. Dulu ini hanya
+   * terjadi kalau ?refresh=1, sehingga users yang membuka halaman
+   * Katalog masih melihat lineup statis lama. */
+  const dibangunUlang = Boolean(k.ids?.length) && bangunUlangLineup();
   const set = k.ids ? new Set(k.ids) : null;
 
   const posisi = LINEUP.map((p) => ({
@@ -569,6 +613,11 @@ app.get("/api/models", async (req, res) => {
     lineupTotal: semua.length,
     /* posisi yang sama sekali tidak punya model valid */
     posisiKosong: posisi.filter((p) => p.models.length === 0).map((p) => p.key),
+    /* diagnostik: apakah lineup sudah disusun dari katalog nyata? */
+    sumber: KATALOG.ids?.length ? "katalog" : "cadangan",
+    dibangunUlang,
+    katalogDiambil: KATALOG.at ? new Date(KATALOG.at).toISOString() : null,
+    katalogError: KATALOG.error,
     skor: Object.fromEntries([...skorModel.entries()].filter(([, v]) => v !== 0)),
   });
 });
@@ -625,6 +674,7 @@ app.post("/api/chat", async (req, res) => {
   const maxTokens = req.body?.detail ? Math.max(tokenDasar, 4000) : tokenDasar;
 
   try {
+    await pastikanLineupSegar();
     const hasil = await runChain({
       messages: [{ role: "system", content: systemPrompt }, ...messages],
       position,
