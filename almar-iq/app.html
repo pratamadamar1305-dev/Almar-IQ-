@@ -717,7 +717,12 @@ async function init() {
     $("#badgeModel").textContent = h.slots;
 
     if (h.apiConfigured) {
-      setStatus("ok", `${h.provider.label} siap`, `${h.slots} slot model · ${h.positions} posisi`);
+      const beku = (h.cooldown || []).length;
+      setStatus(
+        beku ? "warn" : "ok",
+        `${h.provider.label} siap`,
+        `${h.slots} slot · ${h.positions} posisi` + (beku ? ` · ${beku} model cooldown` : "")
+      );
       $("#ketBawah").textContent = "Siap";
     } else {
       setStatus("bad", "Key belum diisi", `jalankan: npm run setup`);
@@ -852,9 +857,9 @@ async function kirim() {
 
     if (!r.ok) {
       const m = j.error || `Server ${r.status}`;
-      tambahPesan("ai", `**Gagal.** ${m}`);
+      tambahPesan("ai", `**Gagal (${r.status}).**\n\n${m}`);
       state.pesan.pop();
-      $("#ketBawah").textContent = "Gagal";
+      $("#ketBawah").textContent = "Gagal — lihat pesan di atas";
       return;
     }
 
@@ -873,7 +878,8 @@ async function kirim() {
     if (state.pesan.length === 2) {
       $("#judulUtama").textContent = teks.length > 42 ? teks.slice(0, 42) + "…" : teks;
     }
-    $("#ketBawah").textContent = "Siap";
+    $("#ketBawah").textContent =
+      m.attempts > 1 ? `Siap · ${m.attempts - 1} model dilewati` : "Siap";
   } catch (e) {
     hapusSibuk();
     if (e.name === "AbortError") {
@@ -956,13 +962,38 @@ async function muatModel() {
   if (!l) { ket.textContent = "Gagal membaca lineup dari server."; return; }
 
   const ada = k?.ids ? new Set(k.ids) : null;
+  const pid = state.provider?.id;
+
   if (k?.error) {
-    ket.innerHTML = `Katalog tidak bisa dibaca (<b>${esc(k.error)}</b>). Daftar di bawah tetap dari lineup lokal.`;
+    const saran =
+      pid === "freellmapi"
+        ? "Jalankan dulu di sesi Termux lain:<br><code>cd ~/freellmapi &amp;&amp; npm run dev -w server</code>"
+        : "Cek koneksi internet dan alamat gateway di <code>.env</code>.";
+    ket.innerHTML =
+      `<b style="color:var(--red)">Katalog tidak bisa dibaca</b> — ${esc(k.error)}<br>${saran}<br>` +
+      `<span style="color:var(--txt-3)">Daftar di bawah masih dari lineup cadangan.</span>`;
   } else if (ada) {
-    ket.innerHTML = `Gateway mengembalikan <b>${k.total}</b> model · lineup cocok <b>${k.lineupCocok}/${k.lineupTotal}</b>`;
+    const sisa = k.lineupTotal - (k.lineupCocok ?? 0);
+    const warna = sisa === 0 ? "var(--green)" : "var(--amber)";
+    ket.innerHTML =
+      `Gateway mengembalikan <b>${k.total}</b> model · terpakai <b style="color:${warna}">${k.lineupCocok}/${k.lineupTotal}</b> slot` +
+      (k.posisiKosong?.length ? ` · <b style="color:var(--red)">${k.posisiKosong.length} posisi kosong</b>` : "");
   } else {
-    ket.textContent = "Daftar dari lineup lokal (katalog gateway tidak tersedia).";
+    ket.textContent = "Daftar dari lineup cadangan (katalog gateway tidak tersedia).";
   }
+
+  /* tombol segarkan katalog */
+  const tombol = document.createElement("button");
+  tombol.className = "navbtn";
+  tombol.style.cssText = "width:auto;display:inline-flex;margin-top:10px;border:1px solid var(--line)";
+  tombol.textContent = "Segarkan katalog";
+  tombol.onclick = async () => {
+    tombol.disabled = true;
+    tombol.textContent = "Menyegarkan…";
+    try { await fetch("/api/models?refresh=1"); } catch {}
+    await muatModel();
+  };
+  ket.appendChild(tombol);
 
   kisi.innerHTML = l.positions.map((p) => {
     const li = p.models.map((m) => {

@@ -72,42 +72,61 @@ if (daftar.length > tampil.length) {
   console.log(`   … dan ${daftar.length - tampil.length} lagi`);
 }
 
-/* ---------- bandingkan dengan lineup di providers.mjs ---------- */
-const { buildLineup } = await import("./providers.mjs");
-const lineup = buildLineup(P.id);
+/* ---------- katalog mentah: tandai yang bukan model chat ---------- */
+const BUKAN_CHAT =
+  /(embed|whisper|rerank|moderation|text-to-speech|tts-1|dall-e|stable-diffusion|flux-|sd[-_]?xl|whisper-)/i;
+const buang = daftar.filter((id) => BUKAN_CHAT.test(id));
+if (buang.length) {
+  console.log(`\n  ℹ️  ${buang.length} id dilewati karena bukan model chat:`);
+  console.log(`     ${buang.join(", ")}`);
+}
+
+/* ---------- bandingkan dengan lineup ADAPTIF ---------- */
+const { buildLineup, pilihModel } = await import("./providers.mjs");
+const lineup = buildLineup(P.id, daftar);
 const set = new Set(daftar);
 
+let totalSlot = 0;
 let hilang = 0;
-let ada = 0;
-const laporan = [];
+const kosong = [];
 
 for (const pos of lineup) {
-  const cocok = [];
-  const tidak = [];
-  for (const m of pos.models) {
-    if (set.has(m.model)) {
-      cocok.push(m.model);
-      ada++;
-    } else {
-      tidak.push(m.model);
-      hilang++;
-    }
-  }
-  if (tidak.length) laporan.push({ pos: pos.label, cocok, tidak });
+  totalSlot += pos.models.length;
+  if (!pos.models.length) kosong.push(pos.label);
+  for (const m of pos.models) if (!set.has(m.model)) hilang++;
 }
 
 garis();
-if (hilang === 0) {
-  console.log(`  ✅ Semua slug di lineup cocok (${ada} model). Lineup siap dipakai.`);
+console.log(`  Lineup adaptif: ${totalSlot} slot dari ${daftar.length} model di katalog`);
+if (kosong.length) {
+  console.log(`  ⚠️  ${kosong.length} posisi tidak punya model yang cocok:`);
+  for (const k of kosong) console.log(`     · ${k}`);
 } else {
-  console.log(`  ⚠️  ${hilang} slug di lineup TIDAK ada di katalog provider ini:`);
-  for (const l of laporan) {
-    console.log(`\n   ${l.pos}`);
-    console.log(`     ✓ ada   : ${l.cocok.join(", ") || "(kosong)"}`);
-    console.log(`     ✗ hilang: ${l.tidak.join(", ")}`);
+  console.log("  ✅ Semua 11 posisi terisi dari katalog nyata.");
+}
+if (hilang) console.log(`  ⚠️  ${hilang} slot merujuk id yang tidak ada (seharusnya 0).`);
+
+console.log("\n  Susunan per posisi:");
+for (const pos of lineup) {
+  console.log(`\n   ${pos.label}`);
+  if (!pos.models.length) {
+    console.log("     (kosong)");
+    continue;
   }
-  console.log("\n  Artinya: slot yang hilang akan di-skip (404) dan server pindah ke");
-  console.log("  model berikutnya. Selama ada satu ✓ per posisi, chat tetap jalan.");
-  console.log("\n  Kalau mau diperbaiki permanen, edit almar-iq/providers.mjs lalu commit.");
+  pos.models.forEach((m, i) => {
+    const tanda = set.has(m.model) ? "✓" : "✗";
+    console.log(`     ${tanda} ${i + 1}. ${m.model}`);
+  });
+}
+
+console.log("\n  Model yang gagal dipilih (tidak cocok pola apa pun):");
+const terpakai = new Set(lineup.flatMap((p) => p.models.map((m) => m.model)));
+const sisa = daftar.filter((id) => !terpakai.has(id)).slice(0, 12);
+if (!sisa.length) console.log("     (tidak ada — semua terpakai)");
+else {
+  for (const id of sisa) console.log(`     · ${id}`);
+  if (daftar.length - terpakai.size > sisa.length) {
+    console.log(`     … dan ${daftar.length - terpakai.size - sisa.length} lagi`);
+  }
 }
 console.log("");
