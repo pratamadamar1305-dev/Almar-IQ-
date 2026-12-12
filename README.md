@@ -2,6 +2,25 @@
 
 Kumpulan file pribadi + aplikasi latihan harian.
 
+## 🧠 ALMAR IQ (asisten AI)
+
+Asisten AI dengan **satu API key, satu provider** — Experiential Labs.
+Satu key `xpl_...` membuka 1.200+ model lewat gateway OpenAI-compatible,
+dengan rantai cadangan di tingkat model (kalau satu model limit, pindah otomatis).
+
+```bash
+cd almar-iq
+npm install
+# buat .env berisi: EXPERIENTIAL_API_KEY=xpl_...
+npm run check     # cek key + tes model
+npm start         # → http://localhost:3000 (UI Lumina Nexus)
+```
+
+- Panduan lengkap: [`almar-iq/README.md`](almar-iq/README.md)
+- Ambil key: https://platform.experientiallabs.ai/settings/api-keys
+- Ringkasan lineup 11 posisi: [`almar-iq/allstar.html`](almar-iq/allstar.html)
+- **Key hanya di `.env`** — jangan pernah di HTML, JS browser, atau `localStorage`.
+
 ## 🕌 JedaSholat (Android)
 
 Jeda aplikasi pilihan saat jendela sholat, lalu buka kembali otomatis. Native Kotlin + Jetpack Compose ada di [`android/`](android/); pratinjau web interaktif ada di [`preview/`](preview/). Proyek Dojo Tarung di bawah tetap terpisah.
