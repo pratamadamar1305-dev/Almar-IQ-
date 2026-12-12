@@ -137,7 +137,9 @@ fi
 judul "[3] Memperbaiki"
 # ============================================================================
 
-LOG=/tmp/fix-termux.log
+# Jangan pakai /tmp — di sebagian Termux folder itu tidak ada.
+LOG="${TMPDIR:-$HOME}/fix-termux.log"
+mkdir -p "$(dirname "$LOG")" 2>/dev/null || LOG="$HOME/fix-termux.log"
 : > "$LOG"
 
 # a. selesaikan dpkg yang terputus

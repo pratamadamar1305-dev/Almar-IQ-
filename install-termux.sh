@@ -21,6 +21,24 @@
 
 set -u
 
+# ---------------------------------------------------------------------------
+#  Folder kerja untuk log & unduhan sementara.
+#  JANGAN pakai /tmp — di sebagian Termux /tmp tidak ada (bukan symlink,
+#  bukan tmpfs), sehingga semua redirect ">/tmp/..." gagal dengan
+#  "No such file or directory" dan curl mati dengan "(23) error on write".
+#  $TMPDIR resmi Termux aman, tapi kita buat sendiri supaya pasti ada.
+# ---------------------------------------------------------------------------
+KERJA="$(mktemp -d "${TMPDIR:-${HOME:-.}}/almar.XXXXXX" 2>/dev/null || echo "${HOME:-.}/.almar-kerja")"
+mkdir -p "$KERJA" 2>/dev/null || KERJA="${HOME:-.}"
+trap 'rm -rf "$KERJA" 2>/dev/null || true' EXIT
+
+LOG_FIX="$KERJA/fix.log"
+LOG_PKG="$KERJA/pkg.log"
+LOG_GIT="$KERJA/git.log"
+SRC_TAR="$KERJA/src.tar.gz"
+SRC_ZIP="$KERJA/src.zip"
+SRC_UNZ="$KERJA/unz"
+
 REPO="pratamadamar1305-dev/Almar-IQ-"
 BRANCH_UTAMA="arena/56ee0aef-almar-iq"
 BRANCH_CADANGAN="main"
@@ -70,7 +88,7 @@ perbaiki_termux() {
   # a. selesaikan dpkg yang terputus
   if dpkg --audit 2>/dev/null | grep -qi "interrupted\|not.*configured"; then
     info "dpkg terputus sebelumnya — menjalankan dpkg --configure -a"
-    dpkg --configure -a >/tmp/almar-fix.log 2>&1 || true
+    dpkg --configure -a >$LOG_FIX 2>&1 || true
   fi
 
   # a2. mirror basi? gejala: apt bilang "0 upgraded" tapi curl tetap mati
@@ -81,23 +99,23 @@ perbaiki_termux() {
     SL="${PREFIX:-/data/data/com.termux/files/usr}/etc/apt/sources.list"
     [ -f "$SL" ] && cp "$SL" "${SL}.almar-backup" 2>/dev/null || true
     echo "deb https://packages.termux.dev/apt/termux-main stable main" > "$SL" 2>/dev/null || true
-    aptget clean >>/tmp/almar-fix.log 2>&1 || true
+    aptget clean >>$LOG_FIX 2>&1 || true
   fi
 
   # b. segarkan indeks (apt pakai GnuTLS, tidak tersandung libcurl)
   info "apt update …"
-  if ! aptget update >>/tmp/almar-fix.log 2>&1; then
+  if ! aptget update >>$LOG_FIX 2>&1; then
     warn "apt update gagal — mirror mungkin bermasalah"
     if command -v termux-change-repo >/dev/null 2>&1; then
       info "Mencoba mirror resmi Termux langsung…"
       echo "deb https://packages.termux.dev/apt/termux-main stable main" > "$PREFIX/etc/apt/sources.list"
-      aptget update >>/tmp/almar-fix.log 2>&1 || true
+      aptget update >>$LOG_FIX 2>&1 || true
     fi
   fi
 
   # c. full upgrade — inilah yang menyelesaikan masalah
   info "apt full-upgrade (bisa 3-8 menit, jangan ditutup) …"
-  if aptget full-upgrade >>/tmp/almar-fix.log 2>&1; then
+  if aptget full-upgrade >>$LOG_FIX 2>&1; then
     ok "full-upgrade selesai"
   else
     warn "full-upgrade ada peringatan — cek apakah curl sudah hidup"
@@ -105,7 +123,7 @@ perbaiki_termux() {
 
   # c2. paksa versi sinkron
   info "Memasang ulang openssl + libcurl (memaksa versi cocok) …"
-  aptget install --reinstall openssl libcurl >>/tmp/almar-fix.log 2>&1 || true
+  aptget install --reinstall openssl libcurl >>$LOG_FIX 2>&1 || true
 
   # d. verifikasi
   if curl_rusak; then
@@ -117,8 +135,8 @@ perbaiki_termux() {
       info "  mencoba $M"
       echo "deb $M stable main" > "${PREFIX:-/data/data/com.termux/files/usr}/etc/apt/sources.list" 2>/dev/null || true
       aptget clean >/dev/null 2>&1 || true
-      aptget update >>/tmp/almar-fix.log 2>&1 || continue
-      aptget install --reinstall openssl libcurl >>/tmp/almar-fix.log 2>&1 || true
+      aptget update >>$LOG_FIX 2>&1 || continue
+      aptget install --reinstall openssl libcurl >>$LOG_FIX 2>&1 || true
       curl_rusak || break
     done
   fi
@@ -126,7 +144,7 @@ perbaiki_termux() {
   if curl_rusak; then
     err "curl belum bisa dipakai."
     info "Pakai unduhan lewat wget (wget tidak memakai libcurl) — installer lanjut."
-    info "Kalau masih gagal total, log ada di /tmp/almar-fix.log"
+    info "Kalau masih gagal total, log ada di $LOG_FIX"
   else
     ok "curl hidup lagi: $(curl --version 2>/dev/null | head -1)"
   fi
@@ -136,6 +154,8 @@ perbaiki_termux() {
 # Unduh URL → file, mencoba curl lalu wget.
 unduh() {
   local url="$1" keluar="$2"
+  mkdir -p "$(dirname "$keluar")" 2>/dev/null || true
+  rm -f "$keluar" 2>/dev/null || true
   if ! curl_rusak; then
     curl -fsSL --retry 3 --connect-timeout 20 -o "$keluar" "$url" && return 0
   fi
@@ -143,18 +163,39 @@ unduh() {
     wget -q --tries=3 --timeout=20 -O "$keluar" "$url" && return 0
   fi
   # upaya terakhir: node (sudah ada kalau Node terpasang)
+  # JANGAN biarkan error apa pun lolos — Node akan mencetak stack trace panjang
+  # lalu menghentikan skrip. Semua kegagalan harus jadi exit code saja.
   if command -v node >/dev/null 2>&1; then
     node -e '
-      const u=process.argv[1], f=process.argv[2];
-      const https=require("https"), fs=require("fs");
-      const get=(x,n=0)=>{ if(n>3) process.exit(1);
-        https.get(x,r=>{
-          if(r.statusCode>=300&&r.statusCode<400&&r.headers.location) return get(r.headers.location,n+1);
-          if(r.statusCode!==200) process.exit(1);
-          const w=fs.createWriteStream(f); r.pipe(w); w.on("finish",()=>process.exit(0));
-        }).on("error",()=>process.exit(1)); };
+      const u = process.argv[1], f = process.argv[2];
+      const https = require("https"), http = require("http"), fs = require("fs");
+      const mati = () => { try { process.exit(1); } catch {} };
+      process.on("uncaughtException", mati);
+      process.on("unhandledRejection", mati);
+      let n = 0;
+      const get = (x) => {
+        if (n++ > 4) return mati();
+        let m;
+        try { m = new URL(x); } catch { return mati(); }
+        (m.protocol === "http:" ? http : https)
+          .get(x, (r) => {
+            if (r.statusCode >= 300 && r.statusCode < 400 && r.headers.location) {
+              r.resume();
+              const next = new URL(r.headers.location, x).toString();
+              return get(next);
+            }
+            if (r.statusCode !== 200) { r.resume(); return mati(); }
+            let w;
+            try { w = fs.createWriteStream(f); } catch { return mati(); }
+            w.on("error", mati);
+            w.on("finish", () => process.exit(0));
+            r.on("error", mati);
+            r.pipe(w);
+          })
+          .on("error", mati);
+      };
       get(u);
-    ' "$url" "$keluar" && return 0
+    ' "$url" "$keluar" 2>/dev/null && return 0
   fi
   return 1
 }
@@ -208,16 +249,16 @@ fi
 
 # pastikan wget tersedia sebagai jalur cadangan unduhan (tidak butuh libcurl)
 if ! command -v wget >/dev/null 2>&1 && ada_apt; then
-  aptget install wget >/tmp/almar-fix.log 2>&1 || true
+  aptget install wget >$LOG_FIX 2>&1 || true
 fi
 
 if command -v pkg >/dev/null 2>&1; then
   if curl_rusak; then
     info "pkg butuh curl — memakai apt langsung"
-    aptget update >/tmp/almar-pkg.log 2>&1 || warn "apt update ada peringatan — lanjut saja"
+    aptget update >$LOG_PKG 2>&1 || warn "apt update ada peringatan — lanjut saja"
   else
     info "Menjalankan pkg update (bisa 1-2 menit)…"
-    if ! pkg update -y >/tmp/almar-pkg.log 2>&1; then
+    if ! pkg update -y >$LOG_PKG 2>&1; then
       warn "pkg update ada peringatan — lanjut saja"
     fi
   fi
@@ -231,16 +272,16 @@ if command -v pkg >/dev/null 2>&1; then
   if [ -n "$PERLU" ]; then
     info "Memasang:$PERLU"
     # shellcheck disable=SC2086
-    if pkg install -y $PERLU >>/tmp/almar-pkg.log 2>&1; then
+    if pkg install -y $PERLU >>$LOG_PKG 2>&1; then
       ok "Paket terpasang:$PERLU"
     # shellcheck disable=SC2086
-    elif ada_apt && aptget install $PERLU >>/tmp/almar-pkg.log 2>&1; then
+    elif ada_apt && aptget install $PERLU >>$LOG_PKG 2>&1; then
       ok "Paket terpasang lewat apt:$PERLU"
     else
       err "Gagal memasang paket. Coba manual:  pkg install $PERLU"
       info "Kalau muncul error library/openssl, jalankan dulu:"
       info "  apt update && apt full-upgrade -y"
-      info "Log: /tmp/almar-pkg.log"
+      info "Log: $LOG_PKG"
       exit 1
     fi
   else
@@ -280,7 +321,7 @@ if [ -d "$TUJUAN/.git" ] || [ -f "$TUJUAN/almar-iq/server.js" ]; then
   ok "Folder sudah ada: $TUJUAN"
   if [ -d "$TUJUAN/.git" ] && command -v git >/dev/null 2>&1; then
     info "Memperbarui (git pull)…"
-    if ( cd "$TUJUAN" && git pull --ff-only >/tmp/almar-git.log 2>&1 ); then
+    if ( cd "$TUJUAN" && git pull --ff-only >$LOG_GIT 2>&1 ); then
       ok "Kode diperbarui"
     else
       warn "git pull gagal — pakai versi yang sudah ada"
@@ -295,7 +336,7 @@ else
   if [ "$PAKAI_TAR" -eq 0 ] && command -v git >/dev/null 2>&1; then
     info "Cara A: git clone (branch $BRANCH_UTAMA)…"
     if git clone --depth 1 --branch "$BRANCH_UTAMA" \
-        "https://github.com/$REPO.git" "$TUJUAN" >/tmp/almar-git.log 2>&1; then
+        "https://github.com/$REPO.git" "$TUJUAN" >$LOG_GIT 2>&1; then
       ok "Berhasil clone"
       BERHASIL=1
     else
@@ -308,11 +349,11 @@ else
     for BR in "$BRANCH_UTAMA" "$BRANCH_CADANGAN"; do
       info "Cara B: unduh tar.gz (branch $BR…)"
       URL="https://codeload.github.com/$REPO/tar.gz/refs/heads/$BR"
-      if unduh "$URL" /tmp/almar-src.tar.gz; then
+      if unduh "$URL" $SRC_TAR; then
         rm -rf "$TUJUAN"
         mkdir -p "$TUJUAN"
-        if tar xzf /tmp/almar-src.tar.gz -C "$TUJUAN" --strip-components=1; then
-          rm -f /tmp/almar-src.tar.gz
+        if tar xzf $SRC_TAR -C "$TUJUAN" --strip-components=1; then
+          rm -f $SRC_TAR
           ok "Berhasil diunduh (${BR})"
           BERHASIL=1
           break
@@ -326,12 +367,12 @@ else
     for BR in "$BRANCH_UTAMA" "$BRANCH_CADANGAN"; do
       info "Cara C: unduh zip (branch $BR…)"
       URL="https://codeload.github.com/$REPO/zip/refs/heads/$BR"
-      if unduh "$URL" /tmp/almar-src.zip; then
+      if unduh "$URL" $SRC_ZIP; then
         if command -v unzip >/dev/null 2>&1 || pkg install -y unzip >/dev/null 2>&1; then
           rm -rf "$TUJUAN"; mkdir -p "$TUJUAN"
-          unzip -q /tmp/almar-src.zip -d /tmp/almar-unz &&
-            cp -a /tmp/almar-unz/*/. "$TUJUAN"/ &&
-            rm -rf /tmp/almar-unz /tmp/almar-src.zip
+          unzip -q $SRC_ZIP -d $SRC_UNZ &&
+            cp -a $SRC_UNZ/*/. "$TUJUAN"/ &&
+            rm -rf $SRC_UNZ $SRC_ZIP
           ok "Berhasil diunduh (${BR})"
           BERHASIL=1
           break
