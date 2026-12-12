@@ -4,6 +4,7 @@
   "description": "ALMAR IQ — Verified AI. Satu key, satu provider: Experiential Labs.",
   "type": "module",
   "scripts": {
+    "setup": "node setup.mjs",
     "start": "node server.js",
     "check": "node check-keys.js",
     "lineup": "node gen-allstar.mjs"

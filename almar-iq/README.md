@@ -44,7 +44,25 @@ npm run check        →  cek key + tes model mana yang hidup
 
 ## 2. Pasang key
 
-Di folder ini, buat file bernama **`.env`** (tanpa `.example`) dan isi satu baris:
+### Cara cepat (disarankan)
+
+```bash
+npm run setup
+```
+
+Skrip ini:
+
+- minta key lu dengan **input tersembunyi** — tidak muncul di layar,
+  tidak masuk riwayat terminal (`~/.bash_history` / `~/.zsh_history`)
+- tidak pernah mencetak key utuh, hanya 4 huruf terakhir
+- menulis `.env` dengan izin **600** (hanya kamu yang bisa membaca)
+- memastikan `.env` ada di `.gitignore`, dan memperingatkan kalau
+  ternyata `.env` sudah terlanjur dilacak git
+- langsung menawarkan tes koneksi
+
+### Cara manual
+
+Buat file bernama **`.env`** (titik di depan, tanpa `.example`), isi satu baris:
 
 ```
 EXPERIENTIAL_API_KEY=xpl_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
@@ -58,6 +76,11 @@ npm start            # → http://localhost:3000
 ```
 
 `.env` sudah masuk `.gitignore` — tidak akan ikut ter-commit.
+
+> **Kenapa tidak lewat chat?** Apa pun yang ditempel di jendela chat tersimpan
+> di riwayat percakapan dan tidak bisa "dihapus dari ingatan". Key yang sudah
+> masuk chat harus dianggap bocor. `npm run setup` menghindari itu sepenuhnya:
+> key berpindah dari clipboard lu langsung ke file `.env` di komputer lu.
 
 **Jangan** taruh key di `ALMAR_IQ_Secure.html`, JavaScript frontend, atau `localStorage`.
 Semua yang ada di browser bisa dibaca siapa pun yang membuka halaman. Key hanya hidup di `.env`

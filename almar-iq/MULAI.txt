@@ -10,9 +10,15 @@ LANGKAH 1 — ambil key
   Key-nya berawalan xpl_ dan HANYA TAMPIL SEKALI — langsung salin.
 
 LANGKAH 2 — pasang key
-  Di folder ini, buat file bernama   .env   (titik di depan, tanpa .example)
-  Isinya satu baris:
+  Cara paling gampang, satu perintah:
 
+      npm run setup
+
+  Key lu diketik dengan tersembunyi (tidak muncul di layar), langsung
+  ditulis ke file .env dengan izin 600, dan .env sudah pasti di-ignore git.
+  Tidak ada yang dikirim ke mana pun.
+
+  Kalau mau manual: buat file .env di folder ini, isi satu baris
       EXPERIENTIAL_API_KEY=xpl_...
 
 LANGKAH 3 — jalankan
