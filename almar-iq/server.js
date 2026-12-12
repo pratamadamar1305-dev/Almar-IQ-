@@ -71,11 +71,47 @@ const PROVIDER = {
 const key = () => P.key || "";
 
 /* ============================================================
- * 2. LINEUP — dibangun dari providers.mjs
+ * 2. LINEUP — adaptif terhadap katalog gateway
+ *
+ *    Fase 1 (mulai): pakai daftar statis dari providers.mjs, supaya
+ *    server langsung hidup walau gateway belum menjawab.
+ *    Fase 2 (≤6 dtk lagi, di latar): baca /v1/models dan bangun ulang
+ *    lineup dari id yang benar-benar ada.
+ *    Fase 3 (terus-menerus): model yang terbukti gagal (404/503/402)
+ *    turun peringkat, model yang terbukti hidup naik.
  * ============================================================ */
-const LINEUP = buildLineup(P.id);
+let LINEUP = buildLineup(P.id);
 const M = (model, note) => ({ model, note });
 const isGratis = (model) => isModelGratis(P.id, model);
+
+/* skor kesehatan per model: + naik kalau hidup, − turun kalau gagal.
+ * Dipakai saat membangun ulang lineup, jadi model mati otomatis
+ * pindah ke belakang tanpa perlu config apa pun. */
+const skorModel = new Map();
+const KATALOG = { ids: null, at: 0, error: null };
+
+function imbuhSkor(model, delta) {
+  const s = Math.max(-50, Math.min(30, (skorModel.get(model) || 0) + delta));
+  skorModel.set(model, s);
+}
+
+function bangunUlangLineup() {
+  if (!KATALOG.ids?.length) return false;
+  try {
+    const baru = buildLineup(P.id, KATALOG.ids, { skor: skorModel });
+    const kosong = baru.filter((p) => !p.models.length).map((p) => p.label);
+    LINEUP = baru;
+    console.log(
+      `[lineup] dibangun ulang dari katalog: ${KATALOG.ids.length} model · ` +
+        `${LINEUP.reduce((n, p) => n + p.models.length, 0)} slot` +
+        (kosong.length ? ` · masih kosong: ${kosong.join(", ")}` : "")
+    );
+    return true;
+  } catch (e) {
+    console.warn("[lineup] gagal bangun ulang:", e?.message || e);
+    return false;
+  }
+}
 
 const MODE_KEYS = {
   coding: "tangan", code: "tangan", kode: "tangan",
@@ -263,6 +299,7 @@ async function runChain({ messages, position, maxTokens, temperature, budgetMs =
           throw e;
         }
       }
+      imbuhSkor(entry.model, +6); // terbukti hidup → naik peringkat
       return {
         answer: out.text,
         model: out.model,
@@ -279,6 +316,10 @@ async function runChain({ messages, position, maxTokens, temperature, budgetMs =
       const status = e?.status;
       const pesan = (e?.message || String(e)).slice(0, 160);
       dicoba.push({ slot, model: entry.model, status: status ? `HTTP ${status}` : pesan });
+      imbuhSkor(
+        entry.model,
+        status === 404 ? -20 : status === 402 ? -12 : status === 503 ? -8 : status === 429 ? -2 : -6
+      );
 
       if (status === 401 || status === 403) {
         providerCooldown.until = Date.now() + 10 * 60_000;
@@ -305,6 +346,13 @@ async function runChain({ messages, position, maxTokens, temperature, budgetMs =
     }
   }
 
+  /* Kalau mayoritas gagal karena 404, lineup-nya memang basi —
+   * bangun ulang dari katalog supaya percobaan berikutnya sadar. */
+  const nyata0 = dicoba.filter((d) => !/dilewati/i.test(d.status));
+  if (nyata0.length && nyata0.filter((d) => /404/.test(d.status)).length >= Math.ceil(nyata0.length / 2)) {
+    bangunUlangLineup();
+  }
+
   const err = new Error("SEMUA_MODEL_GAGAL");
   err.dicoba = dicoba;
   err.keyDitolak = Date.now() < providerCooldown.until && /key/i.test(providerCooldown.alasan);
@@ -312,6 +360,11 @@ async function runChain({ messages, position, maxTokens, temperature, budgetMs =
   err.semuaKredit = nyata.length > 0 && nyata.every((d) => /402/.test(d.status));
   err.semuaLimit = !err.semuaKredit && nyata.length > 0 && nyata.every((d) => /429|cooldown|batas waktu|timeout/i.test(d.status));
   err.semua404 = nyata.length > 0 && nyata.every((d) => /404/.test(d.status));
+  /* Tidak ada satu pun yang menjawab dengan status HTTP → gateway-nya
+   * sendiri tidak bisa dihubungi (belum jalan / alamat salah / DNS). */
+  err.semuaKoneksi =
+    nyata.length > 0 &&
+    nyata.every((d) => !/HTTP \d{3}|404|402|429|\b[45]\d\d\b/.test(d.status));
   err.provider = P.id;
   err.providerLabel = P.label;
   const beku = [...modelCooldown.values()].filter((t) => t > Date.now());
@@ -433,33 +486,31 @@ app.get("/api/lineup", (_req, res) => {
 
 /* Katalog model yang BENAR-BENAR ada di gateway aktif, plus diff lineup.
  * Dipakai UI untuk menandai slot yang pasti 404 dan halaman /models. */
-let cacheKatalog = { at: 0, ids: null, error: null };
-
-async function ambilKatalog({ paksa = false } = {}) {
-  const TTL = 5 * 60_000;
-  if (!paksa && cacheKatalog.ids && Date.now() - cacheKatalog.at < TTL) return cacheKatalog;
+async function ambilKatalog({ paksa = false, ttl = 5 * 60_000 } = {}) {
+  if (!paksa && KATALOG.ids && Date.now() - KATALOG.at < ttl) return KATALOG;
 
   if (!isConfigured() && !P.bolehTanpaKey) {
-    cacheKatalog = { at: Date.now(), ids: null, error: "key belum diisi" };
-    return cacheKatalog;
+    KATALOG.error = "key belum diisi";
+    return KATALOG;
   }
   try {
     const r = await clientFor().models.list();
     const ids = (r?.data || []).map((m) => m.id).filter(Boolean).sort();
-    cacheKatalog = { at: Date.now(), ids, error: null };
+    if (!ids.length) throw new Error("katalog kosong");
+    KATALOG.ids = ids;
+    KATALOG.at = Date.now();
+    KATALOG.error = null;
   } catch (e) {
-    cacheKatalog = {
-      at: Date.now(),
-      ids: null,
-      error: e?.status ? `HTTP ${e.status}` : (e?.message || String(e)).slice(0, 120),
-    };
+    KATALOG.error = e?.status ? `HTTP ${e.status}` : (e?.message || String(e)).slice(0, 120);
+    KATALOG.at = Date.now();
   }
-  return cacheKatalog;
+  return KATALOG;
 }
 
 app.get("/api/models", async (req, res) => {
   const paksa = /^(1|true|yes)$/i.test(String(req.query?.refresh || ""));
   const k = await ambilKatalog({ paksa });
+  if (paksa) bangunUlangLineup();
   const set = k.ids ? new Set(k.ids) : null;
 
   const posisi = LINEUP.map((p) => ({
@@ -486,6 +537,9 @@ app.get("/api/models", async (req, res) => {
     lineupHilang: hilang,
     lineupCocok: set ? semua.length - semua.filter((m) => !set.has(m)).length : null,
     lineupTotal: semua.length,
+    /* posisi yang sama sekali tidak punya model valid */
+    posisiKosong: posisi.filter((p) => p.models.length === 0).map((p) => p.key),
+    skor: Object.fromEntries([...skorModel.entries()].filter(([, v]) => v !== 0)),
   });
 });
 
@@ -575,6 +629,21 @@ app.post("/api/chat", async (req, res) => {
           `Buat key baru di ${P.daftar || "dashboard provider"} lalu tempel di .env.`,
         provider: P.id,
         daftar: P.daftar || null,
+      });
+    }
+    if (err?.semuaKoneksi) {
+      const pesanGateway =
+        P.lokal || P.id === "freellmapi"
+          ? `freeLLMAPI belum jalan. Buka sesi Termux lain lalu:\n` +
+            `  cd ~/freellmapi && npm run dev -w server\n` +
+            `Tunggu sampai muncul "listening", lalu kirim ulang.`
+          : `Server ${P.label} tidak bisa dihubungi. Cek koneksi internet, ` +
+            `atau alamat di ${P.env.replace(/_API_KEY$|_KEY$/, "_BASE_URL")}.`;
+      return res.status(503).json({
+        error: `Tidak bisa menghubungi ${P.label} (${P.baseURL}).\n${pesanGateway}`,
+        provider: P.id,
+        baseURL: P.baseURL,
+        attempts: err.dicoba.length,
       });
     }
     if (err?.semuaKredit) {
@@ -744,6 +813,28 @@ function bukaBrowser(url) {
 
 app.listen(PORT, HOST, () => {
   const siap = isConfigured();
+
+  /* Baca katalog di latar. Kalau gateway belum siap (mis. freeLLMAPI
+   * belum dinyalakan), server tetap hidup dengan lineup statis dan
+   * mencoba lagi beberapa kali. */
+  if (siap) {
+    let sisaCoba = 4;
+    const cobaKatalog = async (jeda) => {
+      const k = await ambilKatalog({ paksa: true, ttl: 0 });
+      if (k.ids?.length) {
+        bangunUlangLineup();
+        return;
+      }
+      if (--sisaCoba > 0) {
+        console.log(`[katalog] belum bisa dibaca (${k.error}) — coba lagi ${Math.round(jeda / 1000)}s`);
+        setTimeout(() => cobaKatalog(jeda * 2), jeda);
+      } else {
+        console.log(`[katalog] menyerah (${k.error}). Lineup statis dipakai; /api/models?refresh=1 untuk coba lagi.`);
+      }
+    };
+    setTimeout(() => cobaKatalog(3000), 800);
+  }
+
   const lokal = `http://localhost:${PORT}`;
   console.log(`ALMAR IQ berjalan di ${lokal}`);
   if (HOST === "0.0.0.0") {

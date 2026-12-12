@@ -175,6 +175,107 @@ const MODELS = {
  * ------------------------------------------------------------ */
 
 /** Ambil nilai env pertama yang terisi dari daftar nama. */
+/* ------------------------------------------------------------
+ * PREFERENSI MODEL — inti lineup adaptif.
+ *
+ * Daftar hardcode selalu basi: gateway menambah/menghapus model tiap
+ * minggu, dan model yang "ada di katalog" belum tentu jalurnya hidup.
+ * Jadi urutan di sini cuma PREFERENSI; yang benar-benar dipakai
+ * dipilih saat runtime dari /v1/models, lalu diurutkan ulang oleh
+ * hasil nyata (model yang pernah 404/503/402 turun peringkat).
+ *
+ * CocokLonggar: pola dicocokkan ke id model dengan normalisasi —
+ * "gemini-3.8-flash" cocok dengan "google/gemini-3.8-flash:free",
+ * "openai/gpt-oss-20b" cocok dengan "openai-gpt-oss-20b".
+ * ------------------------------------------------------------ */
+
+/** Normalisasi id model supaya pencocokan longgar tapi tidak ngawur. */
+export function normalModel(id) {
+  return String(id || "")
+    .toLowerCase()
+    .replace(/^[a-z0-9_.-]+\//, "")   // buang vendor di depan (openai/, qwen/)
+    .replace(/[:@].*$/, "")            // buang :free, @context
+    .replace(/[-_.]/g, "");            // samakan pemisah
+}
+
+/** Prioritas per posisi. Makin atas = makin dipilih. */
+const URUTAN = {
+  kapten: ["gptoss120b", "gptoss20b", "deepseekv4flash", "deepseekv4pro", "gemini38flash", "gemini35flash", "gemini36flash", "gemini37flash", "gemini25flash", "claudehaiku45", "claudesonnet45", "commanda", "qwen38", "glm53", "llama4", "mistral", "kimi", "auto"],
+  otak: ["deepseekv4pro", "deepseekv4flashthinking", "commandareasoning", "claudeopus45", "claudesonnet45", "gptoss120b", "gemini36flash", "gemini38flash", "deepseekv32", "deepseekv31", "qwen38", "glm53", "mistral", "kimi"],
+  tangan: ["codestral", "devstral", "qwen38", "deepseekv4flash", "gptoss120b", "gptoss20b", "claudehaiku45", "gemini35flash", "gemini38flash", "mistral", "commandr"],
+  pencari: ["gemini38flash", "gemini36flash", "gemini37flash", "gemini35flash", "gemini25flash", "gemini3flashpreview", "gptoss120b", "commanda", "commandr", "qwen38", "deepseekv4flash"],
+  mata: ["ayavision32b", "commandavision", "gemini38flash", "gemini25flash", "gemini35flash", "qwenomni", "qwen38", "gptoss120b", "claudehaiku45", "gemini36flash"],
+  penulis: ["commanda", "claudesonnet45", "claudehaiku45", "gemini35flash", "gemini37flash", "gemini38flash", "gptoss20b", "gptoss120b", "qwen38", "mistral", "glm53"],
+  dayung: ["gemini38flash", "gemini25flash", "gemini25flashlite", "deepseekv4flash", "gemini37flash", "gptoss120b", "commanda", "qwen38", "claudehaiku45", "mistral"],
+  kilat: ["gemini35flashlite", "gemini25flashlite", "gemini31flashlite", "gemini31flashlitepreview", "agnes30flash", "agnes25flash", "gptoss20b", "gemini35flash", "gemini25flash", "commandr7b", "allam27b"],
+  sapu: ["gptoss20b", "allam27b", "ayaexpanse32b", "gemini31flashlite", "agnes25flash", "gemini25flashlite", "commandr7b", "gptoss120b", "qwen38"],
+  gudang: ["gemini25flashlite", "gptoss20b", "gemini35flashlite", "allam27b", "agnes25flash", "gemini31flashlite", "commandr7b", "gptoss120b", "agnes30flash"],
+  pengganti: ["gptoss20b", "gptoss120b", "gemini35flash", "gemini25flash", "gemini35flashlite", "gemini38flash", "deepseekv4flash", "commanda", "commandr", "qwen38"],
+};
+
+/** Model yang jelas bukan chat (embedding, audio, gambar, rerank). */
+const BUKAN_CHAT =
+  /(embed|whisper|rerank|moderation|text-to-speech|tts-1|dall-e|stable-diffusion|flux-|sd[-_]?xl|whisper-)/i;
+
+/** Id aneh yang ada di katalog tapi bukan model tunggal. */
+const BUKAN_MODEL = new Set(["auto", "auto-route", "free-router", "bazaarlink-auto", "fusion"]);
+
+/**
+ * Pilih model untuk satu posisi dari katalog nyata.
+ * @param {string} posKey
+ * @param {string[]} katalog  daftar id dari /v1/models
+ * @param {object} opsi       { skor: Map<id, number>, maks }
+ */
+export function pilihModel(posKey, katalog, { skor, maks = 6 } = {}) {
+  const urutan = URUTAN[posKey] || URUTAN.kapten;
+  const nilai = new Map();
+
+  for (const id of katalog) {
+    if (BUKAN_MODEL.has(id) || BUKAN_CHAT.test(id)) continue;
+    const n = normalModel(id);
+
+    // posisi pola terbaik
+    let idx = -1;
+    for (let i = 0; i < urutan.length; i++) {
+      if (n.includes(urutan[i])) { idx = i; break; }
+    }
+    if (idx < 0) continue;
+
+    // skor: prioritas pola + riwayat nyata + sedikit preferensi :free
+    let s = 1000 - idx * 10;
+    if (/:free$/i.test(id)) s += 3;
+    if (skor && skor.has(id)) s += skor.get(id);
+    // model tanpa vendor (biasanya sudah di-proxy gateway) sedikit diunggulkan
+    if (!id.includes("/")) s += 2;
+
+    nilai.set(id, s);
+  }
+
+  return [...nilai.entries()]
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+    .slice(0, maks)
+    .map(([id]) => id);
+}
+
+/**
+ * Lengkapi posisi yang katalognya tidak cocok sama sekali.
+ * Jangan sampai satu posisi kosong — ambil model terbaik yang tersisa.
+ */
+export function isiKekosongan(lineup, katalog, { maks = 5 } = {}) {
+  const dipakai = new Set(lineup.flatMap((p) => p.models.map((m) => m.model)));
+  const cadangan = katalog
+    .filter((id) => !BUKAN_MODEL.has(id) && !BUKAN_CHAT.test(id) && !dipakai.has(id))
+    .sort((a, b) => a.length - b.length || a.localeCompare(b)); // id pendek = biasanya ringan/umum
+
+  let i = 0;
+  return lineup.map((p) => {
+    if (p.models.length) return p;
+    const ambil = [];
+    while (ambil.length < maks && i < cadangan.length) ambil.push(cadangan[i++]);
+    return { ...p, models: ambil.map((model) => ({ model, note: "cadangan otomatis" })) };
+  });
+}
+
 export function envOf(names, env = process.env) {
   for (const n of names) {
     const v = (env[n] || "").trim();
@@ -223,13 +324,31 @@ export function providerConfig(env = process.env) {
   return { id, ...p, key, baseURL, urlEnv };
 }
 
-/** Bangun LINEUP untuk provider tertentu. */
-export function buildLineup(id = PROVIDER_DEFAULT) {
+/**
+ * Bangun LINEUP untuk provider tertentu.
+ *
+ * Tanpa `katalog`  → pakai daftar hardcode (cadangan; dipakai sebelum
+ *                    /v1/models kebaca, atau saat offline).
+ * Dengan `katalog` → pilih model dari id yang BENAR-BENAR ada, lalu
+ *                    posisi yang tidak cocok diisi model sisa supaya
+ *                    tidak pernah kosong.
+ */
+export function buildLineup(id = PROVIDER_DEFAULT, katalog = null, opsi = {}) {
   const daftar = MODELS[id] || MODELS[PROVIDER_DEFAULT];
-  return POSISI.map((pos) => ({
+
+  const statis = POSISI.map((pos) => ({
     ...pos,
     models: (daftar[pos.key] || []).map((model) => ({ model, note: "" })),
   }));
+
+  if (!Array.isArray(katalog) || katalog.length === 0) return statis;
+
+  const dinamis = POSISI.map((pos) => ({
+    ...pos,
+    models: pilihModel(pos.key, katalog, opsi).map((model) => ({ model, note: "" })),
+  }));
+
+  return isiKekosongan(dinamis, katalog);
 }
 
 /** Slug yang pasti $0 (dipakai HANYA_MODEL_GRATIS).
