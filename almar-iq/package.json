@@ -1,0 +1,18 @@
+{
+  "name": "almar-iq",
+  "version": "4.0.0",
+  "description": "ALMAR IQ — Verified AI. Satu key, satu provider: Experiential Labs.",
+  "type": "module",
+  "scripts": {
+    "setup": "node setup.mjs",
+    "start": "node server.js",
+    "check": "node check-keys.js",
+    "lineup": "node gen-allstar.mjs"
+  },
+  "dependencies": {
+    "express": "^5.1.0",
+    "express-rate-limit": "^8.0.1",
+    "helmet": "^8.1.0",
+    "openai": "^5.0.0"
+  }
+}

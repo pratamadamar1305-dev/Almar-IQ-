@@ -1,0 +1,19 @@
+# ---- JANGAN PERNAH commit ini ----
+.env
+.env.local
+.env.*.local
+
+# ---- rahasia lain ----
+*.pem
+*.key
+id_rsa*
+
+# ---- dependensi & sampah ----
+node_modules/
+npm-debug.log*
+yarn-error.log*
+package-lock.json.bak
+
+# ---- OS ----
+.DS_Store
+Thumbs.db

@@ -1,0 +1,42 @@
+ALMAR IQ — MULAI DARI SINI
+=========================================================
+
+Cuma butuh SATU API key. Satu key = 1.200+ model.
+
+LANGKAH 1 — ambil key
+  Buka https://platform.experientiallabs.ai/access
+  Daftar (bisa pakai Google / GitHub).
+  Lalu buat key di https://platform.experientiallabs.ai/settings/api-keys
+  Key-nya berawalan xpl_ dan HANYA TAMPIL SEKALI — langsung salin.
+
+LANGKAH 2 — pasang key
+  Cara paling gampang, satu perintah:
+
+      npm run setup
+
+  Key lu diketik dengan tersembunyi (tidak muncul di layar), langsung
+  ditulis ke file .env dengan izin 600, dan .env sudah pasti di-ignore git.
+  Tidak ada yang dikirim ke mana pun.
+
+  Kalau mau manual: buat file .env di folder ini, isi satu baris
+      EXPERIENTIAL_API_KEY=xpl_...
+
+LANGKAH 3 — jalankan
+      npm install
+      npm run check      ← harus muncul tanda ✅
+      npm start          ← buka http://localhost:3000
+
+  UI Lumina Nexus langsung tampil di browser.
+
+PENTING
+- Tidak ada provider lain. Tidak ada key cadangan. Satu key ini saja.
+- .env sudah masuk .gitignore, jadi tidak akan ikut ke-commit.
+- JANGAN pernah menaruh key di HTML, JavaScript browser, atau localStorage.
+- Kalau key ini pernah tampil di chat / screenshot / repo publik, anggap bocor:
+  hapus di dashboard lalu buat yang baru.
+
+MODE HEMAT (opsional)
+  Tambahkan di .env:   HANYA_MODEL_GRATIS=1
+  Server hanya akan memakai model berbiaya $0. Kredit tidak pernah tersentuh.
+
+Penjelasan lengkap: README.md

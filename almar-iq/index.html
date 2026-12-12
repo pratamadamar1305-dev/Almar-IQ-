@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ALMAR IQ — Verified AI</title>
+<style>
+  :root{--bg:#0b1020;--card:#141a2e;--line:#26304f;--tx:#e8ecf7;--mut:#96a0bd;--acc:#5b8cff;--grn:#5ef0a0}
+  *{box-sizing:border-box}
+  body{margin:0;background:linear-gradient(180deg,#080c18,#0b1020 45%);color:var(--tx);
+    font:15px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+  .wrap{max-width:900px;margin:0 auto;padding:26px 18px 60px}
+  h1{font-size:24px;margin:0 0 4px} h1 span{color:var(--acc)}
+  .sub{color:var(--mut);font-size:13px;margin:0 0 16px}
+  .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+  select,input[type=text]{background:#1b2340;border:1px solid var(--line);color:var(--tx);
+    border-radius:9px;padding:9px 11px;font-size:13.5px}
+  select{min-width:230px} input[type=text]{flex:1;min-width:220px}
+  button{background:var(--acc);border:none;color:#fff;border-radius:9px;padding:9px 16px;font-weight:700;
+    cursor:pointer;font-size:13.5px}
+  button.ghost{background:#1b2340;border:1px solid var(--line);color:#cdd6ef;font-weight:600}
+  button:disabled{opacity:.5;cursor:default}
+  .log{display:flex;flex-direction:column;gap:10px;margin-top:8px}
+  .msg{background:var(--card);border:1px solid var(--line);border-radius:13px;padding:11px 14px;font-size:14px}
+  .msg.user{background:#101a30;border-color:#243355}
+  .meta{color:var(--mut);font-size:11.5px;margin-top:7px;font-family:ui-monospace,Menlo,monospace;word-break:break-all}
+  .meta b{color:var(--grn)}
+  .bad{color:#ff8b8b}
+  pre{white-space:pre-wrap;margin:0}
+  .pill{display:inline-block;background:#12203a;border:1px solid #2b4c80;color:#8fb8ff;border-radius:999px;
+    padding:3px 10px;font-size:11.5px;margin:0 4px 4px 0}
+  .pill.g{background:#123b26;border-color:#1f6b45;color:var(--grn)}
+  .bar{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 14px}
+  code{background:#1b2340;padding:1px 6px;border-radius:5px;font-size:12.5px}
+</style>
+</head>
+<body><div class="wrap">
+  <h1>ALMAR IQ <span>· Verified AI</span></h1>
+  <p class="sub">11 posisi × 10 model gratis. Server mencoba slot 1, dan turun otomatis ke slot berikutnya kalau gagal.</p>
+  <div class="bar" id="bar"><span class="pill">memuat status…</span></div>
+
+  <div class="row">
+    <select id="pos"><option value="">Deteksi otomatis</option></select>
+    <input type="text" id="q" placeholder="Tulis pertanyaan… (Enter untuk kirim)">
+    <button id="go">Kirim</button>
+    <button class="ghost" id="calc">Kalkulator</button>
+  </div>
+  <div class="log" id="log"></div>
+</div>
+<script>
+const log = document.getElementById('log');
+const posSel = document.getElementById('pos');
+const q = document.getElementById('q');
+const go = document.getElementById('go');
+
+async function init(){
+  try{
+    const h = await (await fetch('/api/health')).json();
+    document.getElementById('bar').innerHTML =
+      `<span class="pill g">${h.slots} slot aktif</span>
+       <span class="pill">${h.positions} posisi</span>` +
+      h.providers.map(p => `<span class="pill" title="${p.note||''}">${p.configured?'✅':'⬜'} ${p.label}</span>`).join('');
+  }catch(e){ document.getElementById('bar').innerHTML = '<span class="pill bad">gagal memuat status server</span>'; }
+  try{
+    const l = await (await fetch('/api/lineup')).json();
+    l.positions.forEach(p => {
+      const o = document.createElement('option');
+      o.value = p.key; o.textContent = p.label; posSel.appendChild(o);
+    });
+  }catch(e){}
+}
+function tambah(html, cls=''){ const d=document.createElement('div'); d.className='msg '+cls; d.innerHTML=html; log.appendChild(d); return d; }
+
+const history = [];
+async function kirim(){
+  const text = q.value.trim(); if(!text) return;
+  q.value=''; go.disabled = true;
+  tambah('<pre>'+text.replace(/[<>&]/g, c=>({'<':'&lt;','>':'&gt;','&':'&amp;'}[c]))+'</pre>', 'user');
+  const t = tambah('<pre>…mencoba rantai model</pre>');
+  history.push({ role:'user', content:text });
+  try{
+    const r = await fetch('/api/chat', { method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ messages: history, position: posSel.value || undefined }) });
+    const j = await r.json();
+    if(!r.ok) throw new Error(j.error || 'gagal');
+    history.push({ role:'assistant', content:j.answer });
+    const m = j.meta || {};
+    t.innerHTML = '<pre>'+j.answer.replace(/[<>&]/g, c=>({'<':'&lt;','>':'&gt;','&':'&amp;'}[c]))+'</pre>' +
+      `<div class="meta">posisi <b>${m.position}</b> · slot ${m.slot} · ${m.provider} · <b>${m.model}</b> · ${(m.latencyMs/1000).toFixed(1)}s · ${m.attempts} percobaan</div>`;
+  }catch(e){
+    history.pop();
+    t.innerHTML = `<span class="bad">Gagal: ${e.message}</span>`;
+  }
+  go.disabled = false; q.focus();
+}
+go.onclick = kirim;
+q.addEventListener('keydown', e => { if(e.key === 'Enter') kirim(); });
+document.getElementById('calc').onclick = async () => {
+  const expr = prompt('Ekspresi (hanya angka & operator):', '3*17-8'); if(!expr) return;
+  const r = await fetch('/api/calculate', { method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({ expression: expr }) });
+  const j = await r.json();
+  tambah(j.value !== undefined ? `<code>${expr}</code> = <b>${j.value}</b>` : `<span class="bad">${j.error}</span>`);
+};
+init();
+</script>
+</body></html>
