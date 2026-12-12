@@ -1,0 +1,15 @@
+{
+  "name": "almar-iq-verified-ai",
+  "version": "2.0.0",
+  "type": "module",
+  "scripts": {
+    "start": "node server.js",
+    "check": "node check-keys.js"
+  },
+  "dependencies": {
+    "express": "^5.1.0",
+    "express-rate-limit": "^8.0.1",
+    "helmet": "^8.1.0",
+    "openai": "^5.0.0"
+  }
+}

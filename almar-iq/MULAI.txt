@@ -1,0 +1,25 @@
+ALMAR IQ — MULAI DARI SINI
+
+1) Buka terminal di folder ini, lalu:
+     npm install
+     npm start
+
+2) Buka browser: http://localhost:3000
+   → UI Lumina Nexus langsung tampil dan siap dipakai.
+
+3) Cek API key (opsional, tapi disarankan):
+     node check-keys.js
+
+PENTING:
+- Server SUDAH JALAN tanpa API key apa pun (Kilo Code + OVHcloud).
+- Untuk menambah kuota & kualitas: salin .env.example jadi .env,
+  tempel key gratismu di sana, lalu ulangi npm start.
+
+SATU KEY UNTUK SEMUA (paling gampang):
+- Buka https://platform.experientiallabs.ai/access, daftar, lalu buat
+  key di https://platform.experientiallabs.ai/settings/api-keys
+- Key-nya berawalan xpl_ dan hanya tampil SEKALI — langsung salin.
+- Isi di .env:   EXPERIENTIAL_API_KEY=xpl_...
+- Selesai. Itu satu key untuk 1.200+ model (free: 1 juta token/hari).
+- JANGAN pernah menaruh .env atau API key di repo publik.
+- Semua penjelasan lengkap ada di README.md
