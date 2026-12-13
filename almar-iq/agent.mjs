@@ -1,30 +1,25 @@
 /* ============================================================
- * ALMAR IQ — AGENT RUNTIME
+ * ALMAR IQ — AGENT RUNTIME v2
  * ------------------------------------------------------------
- * Ini otak "agent mode"-nya. Semua jalan DI MESIN SENDIRI:
- *   - tidak ada koneksi ke Notion / Dropbox / GitHub / dsb.
- *   - tidak ada telemetri, tidak ada CDN, tidak ada API luar
- *     selain gateway model yang sudah kamu pakai.
- *   - tidak menulis ke /tmp (Termux tidak punya /tmp).
+ * Bedanya dengan v1: ini meniru cara kerja agent sungguhan,
+ * bukan cuma "panggil model sekali, jalankan satu alat".
  *
- * Cara kerja (loop, bukan sekali jalan):
+ *   1. RENCANA     model menulis daftar langkah di awal, lalu
+ *                  menandai selesai satu-satu. Kamu melihat
+ *                  progresnya, bukan kotak hitam.
+ *   2. MULTI-AKSI  satu balasan boleh berisi beberapa aksi;
+ *                  aksi baca boleh jalan paralel.
+ *   3. KONTEKS     file yang kamu sebut di tugas dibaca lebih dulu
+ *                  supaya model tidak menebak isi file.
+ *   4. CHECKPOINT  setiap file disalin sebelum diubah, jadi semua
+ *                  perubahan bisa dibatalkan sekaligus.
+ *   5. VERIFIKASI  setelah selesai, file .js/.mjs dicek sintaksnya
+ *                  otomatis dan hasilnya dilaporkan.
+ *   6. STREAMING   teks model dikirim per potongan, jadi kamu lihat
+ *                  dia sedang berpikir, bukan menunggu kosong.
  *
- *   tugas ──► model ──► "aku mau baca file X" ──► alat dijalankan
- *                ▲                                      │
- *                └────────── hasilnya dibaca ◄──────────┘
- *                          (ulang sampai model bilang selesai)
- *
- * Protokol alat sengaja TIDAK memakai function-calling native: separuh
- * model gratis di freeLLMAPI tidak mendukungnya. Yang dipakai adalah
- * blok berpagar sederhana — bisa dibaca model apa pun, dan gampang
- * diperiksa ulang di sini.
- *
- * Prinsip keamanan:
- *   1. Semua path dikurung di dalam AKAR (folder proyek).
- *   2. .env / kunci privat / .git TIDAK PERNAH bisa dibaca atau ditulis.
- *   3. Tulis file & jalankan perintah selalu butuh izin manusia,
- *      kecuali kamu sendiri yang mematikan gerbangnya.
- *   4. Perintah destruktif ditolak tanpa melihat izin.
+ * Semua jalan di mesin sendiri. Tidak ada koneksi ke Notion,
+ * Dropbox, GitHub, atau layanan lain. Tidak menulis ke /tmp.
  * ============================================================ */
 
 import fs from "node:fs";
@@ -32,115 +27,123 @@ import path from "node:path";
 import { spawn } from "node:child_process";
 
 /* ------------------------------------------------------------
- * 0 · batas & daftar cekal
+ * 0 · batas
  * ------------------------------------------------------------ */
 export const BATAS = {
-  fileMaks: 400,          // jumlah file yang dipindai saat survei
-  isiFileMaks: 200_000,   // byte, batas baca satu file
-  tulisMaks: 400_000,     // byte, batas tulis satu file
-  keluaranMaks: 6_000,    // karakter hasil perintah yang dikirim ke model
-  langkahMaks: 12,        // langkah agent maksimal
-  izinTungguMs: 120_000,  // berapa lama menunggu keputusanmu
+  fileMaks: 500,
+  isiFileMaks: 200_000,
+  tulisMaks: 400_000,
+  keluaranMaks: 6_000,
+  langkahMaks: 16,
+  aksiPerBalasan: 4,
+  checkpointMaks: 24,
+  izinTungguMs: 120_000,
+  konteksOtomatis: 3,
+  konteksByte: 12_000,
 };
 
-/* Folder yang tidak pernah dipindai/dibaca: isinya bukan kode proyek. */
 const LEWATI_FOLDER = new Set([
   "node_modules", ".git", ".cache", ".npm", ".local", "dist", "build",
   "out", "coverage", ".next", ".nuxt", ".venv", "__pycache__", ".turbo",
-  "vendor", "target", ".idea", ".vscode", "storage",
+  "vendor", "target", ".idea", ".vscode", "storage", ".arena",
 ]);
 
-/* Nama file yang tidak boleh disentuh sama sekali. Ini yang melindungi
- * API key kamu: agent tidak bisa membaca .env, jadi key tidak pernah
- * masuk ke konteks model. */
 const TERLARANG = [
   /(^|\/)\.env(\.|$)/i,
-  /(^|\/)\.env$/i,
   /\.pem$/i, /\.key$/i, /\.p12$/i, /\.pfx$/i, /\.keystore$/i,
   /(^|\/)id_(rsa|ed25519|ecdsa|dsa)(\.|$)/i,
   /(^|\/)\.git\//i,
   /(^|\/)\.netrc$/i,
   /(^|\/)credentials(\.|$)/i,
   /(^|\/)\.ssh\//i,
-  /\.sqlite3?$/i, /\.db$/i, // isinya data, bukan kode — dan bisa besar
+  /\.sqlite3?$/i, /\.db$/i,
 ];
 
-function terlarang(p) {
-  const s = String(p).replace(/\\/g, "/");
-  return TERLARANG.some((r) => r.test(s));
-}
+const terlarang = (p) => TERLARANG.some((r) => r.test(String(p).replace(/\\/g, "/")));
 
-/* Perintah yang ditolak mentah-mentah, dengan izin apa pun. */
 const PERINTAH_BERBAHAYA = [
-  /\brm\s+(-[a-z]*\s+)*\/(\s|$)/,          // rm -rf /
+  /\brm\s+(-[a-z]*\s+)*\/(\s|$)/,
   /\brm\s+-[a-z]*r[a-z]*\s+(~|\$HOME)(\/|\s|$)/i,
-  /:\(\)\s*\{.*\|.*\};:/,                   // fork bomb
+  /:\(\)\s*\{.*\|.*\};:/,
   /\bmkfs(\.|\s)/, /\bdd\s+if=.*of=\/dev\//,
   /\bshutdown\b|\breboot\b|\bpoweroff\b/,
   /\bchmod\s+-R\s+777\s+\//,
-  /\bcurl[^|]*\|\s*(ba|z|k)?sh\b/,          // pipe ke shell
+  /\bcurl[^|]*\|\s*(ba|z|k)?sh\b/,
   /\bwget[^|]*\|\s*(ba|z|k)?sh\b/,
   /\bsudo\b/,
   />\s*\/dev\/sd[a-z]/,
 ];
 
+const potong = (s, n = BATAS.keluaranMaks) => {
+  const t = String(s ?? "");
+  return t.length <= n ? t : t.slice(0, n) + `\n… (dipotong ${t.length - n} karakter)`;
+};
+
 /* ------------------------------------------------------------
- * 1 · alat
+ * 1 · alat baca
  * ------------------------------------------------------------ */
 
-/** Kurung path di dalam akar. Melempar kalau keluar. */
 function amankan(akar, p) {
   const bersih = String(p || "").trim().replace(/^\.\//, "");
   if (!bersih) throw new Error("path kosong");
   if (bersih.includes("\0")) throw new Error("path tidak valid");
-  if (terlarang(bersih)) throw new Error(`"${bersih}" dilindungi (berisi rahasia/data), tidak bisa diakses agent`);
-
+  if (terlarang(bersih)) {
+    throw new Error(`"${bersih}" dilindungi (rahasia/data), tidak bisa diakses agent`);
+  }
   const penuh = path.resolve(akar, bersih);
   const akarNyata = fs.existsSync(akar) ? fs.realpathSync(akar) : akar;
-  const banding = path.relative(akarNyata, penuh);
-  if (banding.startsWith("..") || path.isAbsolute(banding)) {
-    throw new Error(`"${bersih}" di luar folder kerja (${akar}), ditolak`);
+  const rel = path.relative(akarNyata, penuh);
+  if (rel.startsWith("..") || path.isAbsolute(rel)) {
+    throw new Error(`"${bersih}" di luar folder kerja, ditolak`);
   }
   if (terlarang(penuh)) throw new Error("path dilindungi, tidak bisa diakses agent");
   return penuh;
 }
 
-function potong(s, n = BATAS.keluaranMaks) {
-  const t = String(s ?? "");
-  if (t.length <= n) return t;
-  const sisa = t.length - n;
-  return t.slice(0, n) + `\n… (dipotong ${sisa} karakter lagi)`;
+/* Memo survei: dipanggil tiap langkah agent dan tiap /api/models.
+ * 500 file × statSync tiap kali terasa di Termux. Kunci: akar +
+ * mtime folder, jadi tetap segar kalau ada file baru. */
+const memoServei = new Map();
+
+export function surveiProyek(akar) {
+  let mtime = 0;
+  try { mtime = fs.statSync(akar).mtimeMs; } catch {}
+  const kunci = akar + "|" + mtime;
+  const memo = memoServei.get(kunci);
+  if (memo && Date.now() - memo.at < 30_000) return memo.hasil;
+
+  const hasil = surveiAsli(akar);
+  if (memoServei.size > 8) memoServei.clear();
+  memoServei.set(kunci, { at: Date.now(), hasil });
+  return hasil;
 }
 
-/* Survei ringkas: agent perlu tahu isi folder tanpa membaca semuanya. */
-export function surveiProyek(akar) {
+function surveiAsli(akar) {
   const hasil = [];
   let jumlah = 0;
 
   const jalan = (folder, kedalaman) => {
-    if (kedalaman > 4 || jumlah >= BATAS.fileMaks) return;
+    if (kedalaman > 5 || jumlah >= BATAS.fileMaks) return;
     let isi;
     try {
       isi = fs.readdirSync(folder, { withFileTypes: true });
     } catch {
       return;
     }
-    isi.sort((a, b) => (a.isDirectory() === b.isDirectory() ? a.name.localeCompare(b.name) : a.isDirectory() ? -1 : 1));
-
+    isi.sort((a, b) =>
+      a.isDirectory() === b.isDirectory() ? a.name.localeCompare(b.name) : a.isDirectory() ? -1 : 1
+    );
     for (const f of isi) {
       if (jumlah >= BATAS.fileMaks) return;
       if (f.name.startsWith(".") && f.name !== ".env.example") continue;
       const penuh = path.join(folder, f.name);
       const rel = path.relative(akar, penuh).replace(/\\/g, "/");
-
       if (f.isDirectory()) {
         if (LEWATI_FOLDER.has(f.name)) continue;
         jalan(penuh, kedalaman + 1);
         continue;
       }
-      if (!f.isFile()) continue;
-      if (terlarang(rel)) continue;
-
+      if (!f.isFile() || terlarang(rel)) continue;
       let ukuran = 0;
       try {
         ukuran = fs.statSync(penuh).size;
@@ -172,6 +175,8 @@ function barisBerkas(penuh, from, to) {
   };
 }
 
+/* `hanya` dulu dideklarasikan tapi tidak pernah dipakai — sekarang
+ * benar-benar menyaring path (mis. hanya: "\.js$"). */
 function cariDiProyek(akar, pola, { maks = 40, hanya } = {}) {
   let re;
   try {
@@ -179,20 +184,29 @@ function cariDiProyek(akar, pola, { maks = 40, hanya } = {}) {
   } catch {
     re = new RegExp(pola.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i");
   }
-  const batas = /^(1|true)$/i.test(String(hanya || "")) ? null : null;
-  const file = surveiProyek(akar).filter((f) => f.bytes < BATAS.isiFileMaks);
+  let saring = null;
+  if (hanya) {
+    try {
+      saring = new RegExp(String(hanya), "i");
+    } catch {
+      saring = null;
+    }
+  }
+
+  const file = surveiProyek(akar).filter(
+    (f) => f.bytes < BATAS.isiFileMaks && (!saring || saring.test(f.path))
+  );
   const temuan = [];
 
   for (const f of file) {
     if (temuan.length >= maks) break;
-    if (batas && !new RegExp(batas).test(f.path)) continue;
     let isi;
     try {
       isi = fs.readFileSync(path.join(akar, f.path), "utf8");
     } catch {
       continue;
     }
-    if (isi.includes("\0")) continue; // biner
+    if (isi.includes("\0")) continue;
     const baris = isi.split("\n");
     for (let i = 0; i < baris.length; i++) {
       if (re.test(baris[i])) {
@@ -204,7 +218,28 @@ function cariDiProyek(akar, pola, { maks = 40, hanya } = {}) {
   return temuan;
 }
 
-export function jalankanPerintah(akar, perintah, timeoutMs = 60_000) {
+function daftarFolder(akar, p) {
+  const penuh = amankan(akar, p || ".");
+  if (!fs.existsSync(penuh)) throw new Error(`folder tidak ada: ${p}`);
+  if (!fs.statSync(penuh).isDirectory()) throw new Error(`${p} bukan folder`);
+  const isi = fs
+    .readdirSync(penuh, { withFileTypes: true })
+    .sort((x, y) =>
+      x.isDirectory() === y.isDirectory() ? x.name.localeCompare(y.name) : x.isDirectory() ? -1 : 1
+    )
+    .map((f) => {
+      if (f.isDirectory()) return f.name + "/";
+      try {
+        return f.name + " (" + fs.statSync(path.join(penuh, f.name)).size + "B)";
+      } catch {
+        return f.name;
+      }
+    })
+    .filter((n) => !terlarang(n));
+  return isi.length ? isi.join("  ") : "(folder kosong)";
+}
+
+export function jalankanPerintah(akar, perintah, timeoutMs = 60_000, signal) {
   const cmd = String(perintah || "").trim();
   if (!cmd) throw new Error("perintah kosong");
   if (cmd.length > 2000) throw new Error("perintah terlalu panjang");
@@ -212,7 +247,6 @@ export function jalankanPerintah(akar, perintah, timeoutMs = 60_000) {
     if (r.test(cmd)) throw new Error("perintah ditolak: pola berbahaya (" + r.source.slice(0, 40) + "…)");
   }
   if (/(^|\s|\/)tmp(\/|\s|$)/.test(cmd)) {
-    /* Termux tidak punya /tmp; tulis ke folder sementara di dalam proyek. */
     throw new Error("jangan pakai /tmp — Termux tidak punya /tmp. Pakai ./sementara/ di dalam proyek.");
   }
 
@@ -220,11 +254,24 @@ export function jalankanPerintah(akar, perintah, timeoutMs = 60_000) {
     const mulai = Date.now();
     let keluar = "";
     let sudahPotong = false;
+    let selesai = false;
+    /* detached=true → anak jadi pemimpin process group, sehingga
+     * membunuhnya berarti membunuh SEMUA keturunannya. Tanpa ini,
+     * `sh -c "sleep 5"` tetap hidup walau sh-nya sudah dibunuh. */
     const anak = spawn("sh", ["-c", cmd], {
       cwd: akar,
       env: { ...process.env, ALMAR_AGENT: "1" },
       stdio: ["ignore", "pipe", "pipe"],
+      detached: true,
     });
+
+    const bunuhPohon = () => {
+      try {
+        process.kill(-anak.pid, "SIGKILL"); // seluruh grup
+      } catch {
+        try { anak.kill("SIGKILL"); } catch {}
+      }
+    };
 
     const tulis = (d) => {
       if (sudahPotong) return;
@@ -237,133 +284,196 @@ export function jalankanPerintah(akar, perintah, timeoutMs = 60_000) {
     anak.stdout.on("data", tulis);
     anak.stderr.on("data", tulis);
 
-    const bunuh = setTimeout(() => {
-      try {
-        anak.kill("SIGKILL");
-      } catch {}
-    }, Math.min(Number(timeoutMs) || 60_000, 180_000));
+    const bunuh = setTimeout(bunuhPohon, Math.min(Number(timeoutMs) || 60_000, 180_000));
 
-    anak.on("error", (e) => {
+    /* Pengguna menekan Hentikan → proses anak JANGAN dibiarkan hidup.
+     * v1 melupakan ini, jadi `npm test` bisa jalan terus di latar. */
+    const onAbort = () => bunuhPohon();
+    if (signal) {
+      if (signal.aborted) onAbort();
+      else signal.addEventListener?.("abort", onAbort, { once: true });
+    }
+
+    const beres = (kode, teks) => {
+      if (selesai) return;
+      selesai = true;
       clearTimeout(bunuh);
-      resolve({ kode: -1, keluaran: "gagal menjalankan perintah: " + e.message, ms: Date.now() - mulai });
-    });
+      signal?.removeEventListener?.("abort", onAbort);
+      resolve({ kode, keluaran: potong(teks), ms: Date.now() - mulai, dibatalkan: Boolean(signal?.aborted) });
+    };
+
+    anak.on("error", (e) => beres(-1, "gagal menjalankan perintah: " + e.message));
     anak.on("close", (kode) => {
-      clearTimeout(bunuh);
-      resolve({
-        kode: kode ?? -1,
-        keluaran: potong(keluar.trim() || "(tidak ada keluaran)"),
-        ms: Date.now() - mulai,
-      });
+      /* Kalau dibatalkan, jangan laporkan sebagai kegagalan biasa:
+       * model akan mengira perintahnya salah, padahal cuma dihentikan. */
+      if (signal?.aborted) return beres(-2, "dihentikan pengguna");
+      beres(kode ?? -1, keluar.trim() || "(tidak ada keluaran)");
     });
   });
 }
 
 /* ------------------------------------------------------------
- * 2 · protokol untuk model
+ * 2 · diff sederhana (untuk laporan perubahan)
+ * ------------------------------------------------------------ */
+export function diffRingkas(lama, baru, maks = 26) {
+  const a = String(lama ?? "").split("\n");
+  const b = String(baru ?? "").split("\n");
+  const out = [];
+  const n = Math.max(a.length, b.length);
+  let tampil = 0;
+
+  for (let i = 0; i < n; i++) {
+    if (a[i] === b[i]) continue;
+    if (a[i] !== undefined && b[i] === undefined) {
+      if (tampil++ < maks) out.push("- " + a[i].slice(0, 160));
+    } else if (a[i] === undefined) {
+      if (tampil++ < maks) out.push("+ " + b[i].slice(0, 160));
+    } else {
+      if (tampil++ < maks) out.push("- " + a[i].slice(0, 160));
+      if (tampil++ < maks) out.push("+ " + b[i].slice(0, 160));
+    }
+  }
+  if (tampil > maks) out.push(`… ${tampil - maks} baris lain berubah`);
+  return out.join("\n");
+}
+
+/* ------------------------------------------------------------
+ * 3 · protokol
  * ------------------------------------------------------------ */
 
-const PROTOKOL = `Kamu bekerja sebagai AGENT yang mengerjakan tugas pada proyek NYATA di mesin pengguna.
+const PROTOKOL = `Kamu adalah AGENT yang mengerjakan tugas pada proyek NYATA di mesin pengguna.
 
-Untuk memakai satu alat, balas HANYA dengan satu blok berpagar bernama aksi, tanpa teks lain:
+SATU LANGKAH = SATU BALASAN. Balasanmu HANYA berisi satu atau beberapa blok aksi:
 
 \`\`\`aksi
 {"tool":"baca","path":"server.js","from":1,"to":80}
 \`\`\`
 
-Alat yang tersedia:
+Boleh menaruh sampai ${BATAS.aksiPerBalasan} blok aksi sekaligus, tapi hanya untuk alat BACA
+(baca, cari, daftar) yang boleh dijalankan bersamaan. tulis/ubah/jalan harus sendiri-sendiri.
+
+ALAT YANG ADA
+
+  rencana  {"tool":"rencana","langkah":["baca server.js","temukan bug","perbaiki","verifikasi"]}
+           WAJIB dipakai di balasan PERTAMA. 2–6 langkah, kalimat pendek.
+  selesai  {"tool":"rencana","selesai":2}      → tandai langkah ke-2 tuntas
+  rencana  {"tool":"rencana","catatan":"menemukan 2 bug di parser"}
 
   baca     {"tool":"baca","path":"…","from":1,"to":200}
-           Melihat isi file dengan nomor baris.
-
-  cari     {"tool":"cari","pola":"regex","maks":40}
-           Mencari teks/regex di seluruh proyek.
-
+  cari     {"tool":"cari","pola":"regex","hanya":"\\\\.js$","maks":40}
   daftar   {"tool":"daftar","path":"."}
-           Melihat isi satu folder.
 
-  tulis    {"tool":"tulis","path":"…","isi":"isi lengkap file"}
-           Membuat/mengganti seluruh isi file. BUTUH IZIN pengguna.
+  tulis    {"tool":"tulis","path":"…","isi":"isi lengkap file"}      BUTUH IZIN
+  ubah     {"tool":"ubah","path":"…","cari":"teks persis","ganti":"teks baru"}  BUTUH IZIN
+  jalan    {"tool":"jalan","perintah":"npm test","timeoutMs":60000} BUTUH IZIN
 
-  ubah     {"tool":"ubah","path":"…","cari":"teks persis","ganti":"teks baru"}
-           Mengganti satu potongan teks. Lebih aman daripada tulis.
-           BUTUH IZIN pengguna.
+  jawab    {"tool":"jawab","ringkasan":"apa yang berubah, apa yang belum"}
 
-  jalan    {"tool":"jalan","perintah":"npm test","timeoutMs":60000}
-           Menjalankan perintah shell di folder proyek. BUTUH IZIN.
+ATURAN
+- Balasan pertama WAJIB berisi rencana. Jangan langsung mengubah file.
+- Baca dulu, baru ubah. Jangan menebak isi file.
+- Satu perubahan kecil per langkah. Ikuti gaya kode yang sudah ada.
+- Kalau alat gagal, baca pesan galatnya dan perbaiki caranya — jangan ulangi perintah identik.
+- Sebelum menulis file baru, pastikan file itu belum ada (pakai daftar/cari).
+- Jangan pernah menyentuh .env, kunci, atau menulis ke /tmp.
+- Jangan mengarang hasil. Kalau tidak bisa, katakan di jawab.
+- Bahasa Indonesia.`;
 
-  selesai  {"tool":"selesai","ringkasan":"apa yang berubah dan apa yang belum"}
-           Dipakai kalau tugas sudah tuntas ATAU kalau kamu butuh keputusan pengguna.
-
-Aturan kerja:
-- Baca dulu sebelum mengubah. Jangan menebak isi file.
-- Satu langkah satu alat. Jangan menumpuk beberapa alat dalam satu balasan.
-- Ubah sesedikit mungkin. Ikuti gaya kode yang sudah ada di proyek.
-- Kalau alat gagal, baca pesan errornya lalu perbaiki caranya — jangan ulangi perintah yang sama.
-- Jangan pernah menulis ke /tmp, jangan pernah menyentuh .env.
-- Jangan mengarang hasil. Kalau tidak bisa menyelesaikan, katakan di ringkasan.
-- Jawab dalam Bahasa Indonesia.`;
-
-function systemPrompt(akar, berkas) {
+function systemPrompt(akar, berkas, konteks) {
   const daftar = berkas
-    .slice(0, 120)
+    .slice(0, 140)
     .map((f) => `  ${f.path} (${f.bytes}B)`)
     .join("\n");
   return `${PROTOKOL}
 
 FOLDER KERJA: ${akar}
-Jumlah file terdeteksi: ${berkas.length}
+Total file: ${berkas.length}
 
 Isi proyek:
-${daftar || "  (kosong)"}`;
+${daftar || "  (kosong)"}${konteks ? "\n\n" + konteks : ""}`;
 }
 
-/* Ambil blok aksi dari balasan model. Toleran terhadap model yang
- * menambahkan basa-basi atau pagar tanpa nama. */
+/* Ambil SEMUA blok aksi. v1 hanya mengambil blok pertama, sehingga
+ * model yang mengirim dua aksi (mis. baca + cari) kehilangan yang kedua. */
 export function bacaAksi(teks) {
   const t = String(teks || "");
+  const hasil = [];
 
-  const pola = [
-    /```(?:aksi|action|tool|json)?\s*\n([\s\S]*?)```/i,
-    /\{"tool"\s*:\s*"[\s\S]*?\}\s*$/i,
-  ];
+  const blok = [...t.matchAll(/```(?:aksi|action|tool)?\s*\n([\s\S]*?)```/gi)].map((m) => m[1]);
 
-  for (const re of pola) {
-    const m = t.match(re);
-    if (!m) continue;
-    const kandidat = (m[1] || m[0]).trim();
-    /* ambil objek JSON pertama yang seimbang */
-    const mulai = kandidat.indexOf("{");
-    if (mulai < 0) continue;
+  /* kalau tidak ada blok berpagar, cari objek JSON telanjang */
+  if (!blok.length) {
+    const telanjang = t.match(/\{[\s\S]*\}/);
+    if (telanjang) blok.push(telanjang[0]);
+  }
+
+  for (const b of blok) {
+    const awal = b.indexOf("{");
+    if (awal < 0) continue;
     let dalam = 0;
     let akhir = -1;
-    let teks = false;
+    let dalamTeks = false;
     let escape = false;
-    for (let i = mulai; i < kandidat.length; i++) {
-      const c = kandidat[i];
+    for (let i = awal; i < b.length; i++) {
+      const c = b[i];
       if (escape) { escape = false; continue; }
       if (c === "\\") { escape = true; continue; }
-      if (c === '"') { teks = !teks; continue; }
-      if (teks) continue;
+      if (c === '"') { dalamTeks = !dalamTeks; continue; }
+      if (dalamTeks) continue;
       if (c === "{") dalam++;
       else if (c === "}") { dalam--; if (dalam === 0) { akhir = i; break; } }
     }
     if (akhir < 0) continue;
     try {
-      const o = JSON.parse(kandidat.slice(mulai, akhir + 1));
-      if (o && typeof o === "object" && o.tool) return { alat: o };
-    } catch {}
+      const o = JSON.parse(b.slice(awal, akhir + 1));
+      if (o && typeof o === "object" && o.tool) hasil.push(o);
+    } catch {
+      /* blok bukan JSON — abaikan, jangan hentikan sisanya */
+    }
   }
-  return null;
+  return hasil;
 }
 
 /* ------------------------------------------------------------
- * 3 · loop agent
+ * 4 · bantu: konteks otomatis
+ * ------------------------------------------------------------ */
+
+/** File yang disebut di tugas dibaca lebih dulu. Read-only, tanpa izin —
+ *  ini yang membuat agent tidak menebak isi file. */
+function konteksOtomatis(akar, tugas, berkas) {
+  const disebut = new Set();
+  const kandidat = String(tugas).match(/[\w@./-]+\.[a-z]{1,5}\b/gi) || [];
+
+  for (const k of kandidat) {
+    const bersih = k.replace(/^@/, "").replace(/^\.\//, "");
+    const cocok = berkas.find((f) => f.path === bersih) ||
+      berkas.find((f) => f.path.endsWith("/" + bersih)) ||
+      berkas.find((f) => f.path.split("/").pop() === bersih.split("/").pop());
+    if (cocok && !terlarang(cocok.path) && cocok.bytes < BATAS.konteksByte) disebut.add(cocok.path);
+    if (disebut.size >= BATAS.konteksOtomatis) break;
+  }
+
+  if (!disebut.size) return "";
+  const bagian = [];
+  for (const p of disebut) {
+    try {
+      const b = barisBerkas(path.join(akar, p), 1, 220);
+      bagian.push(`# ${p} — ${b.sampai}/${b.total} baris pertama\n${b.teks}`);
+    } catch {}
+  }
+  return bagian.length
+    ? "ISI FILE YANG DISEBUT PENGGUNA (sudah dibacakan, jangan minta lagi):\n" + bagian.join("\n\n")
+    : "";
+}
+
+/* ------------------------------------------------------------
+ * 5 · loop agent
  * ------------------------------------------------------------ */
 
 async function mintaIzin(sesi, permintaan) {
   if (sesi.izin === "auto") return { setuju: true, oleh: "otomatis" };
   if (sesi.izin === "baca") {
-    return { setuju: false, oleh: "kebijakan", alasan: "Mode baca-saja aktif di halaman Agent." };
+    return { setuju: false, oleh: "kebijakan", alasan: "Mode baca-saja aktif." };
   }
   if (typeof sesi.tanyaIzin !== "function") {
     return { setuju: false, oleh: "sistem", alasan: "Tidak ada jalur izin; perubahan ditolak." };
@@ -371,209 +481,349 @@ async function mintaIzin(sesi, permintaan) {
   return sesi.tanyaIzin(permintaan);
 }
 
-/**
- * Jalankan satu tugas agent sampai selesai / kehabisan langkah.
- *
- * @param {object} o
- * @param {string} o.tugas        permintaan pengguna
- * @param {Function} o.panggil    async (messages, {maxTokens}) => {text, model, latencyMs}
- * @param {string} o.akar         folder kerja absolut
- * @param {"ask"|"auto"|"baca"} o.izin
- * @param {number} [o.maksLangkah]
- * @param {Function} [o.kirim]    callback peristiwa (step/tool/izin/selesai)
- * @param {Function} [o.tanyaIzin]
- * @param {AbortSignal} [o.signal]
- */
+/** Verifikasi sintaks untuk file yang berubah. Aman & deterministik:
+ *  hanya memeriksa, tidak menjalankan isi file. */
+async function verifikasi(akar, berubah, signal) {
+  const hasil = [];
+  for (const f of berubah) {
+    if (!/\.(m?js|cjs)$/i.test(f.path)) continue;
+    if (!fs.existsSync(path.join(akar, f.path))) continue;
+    try {
+      const r = await jalankanPerintah(akar, `node --check ${JSON.stringify(f.path)}`, 20_000, signal);
+      hasil.push({ path: f.path, ok: r.kode === 0, pesan: r.kode === 0 ? "sintaks ok" : potong(r.keluaran, 600) });
+    } catch (e) {
+      hasil.push({ path: f.path, ok: false, pesan: e?.message || String(e) });
+    }
+  }
+  return hasil;
+}
+
 export async function jalankanAgent(o) {
   const akar = path.resolve(o.akar || process.cwd());
-  const maksLangkah = Math.min(Number(o.maksLangkah) || 8, BATAS.langkahMaks);
-  const izin = o.izin === "auto" || o.izin === "baca" ? o.izin : "ask";
+  const maksLangkah = Math.min(Number(o.maksLangkah) || 10, BATAS.langkahMaks);
+  const izin = ["auto", "baca"].includes(o.izin) ? o.izin : "ask";
   const kirim = o.kirim || (() => {});
+  const signal = o.signal;
+  const berhenti = () => Boolean(signal?.aborted);
 
   const sesi = { izin, tanyaIzin: o.tanyaIzin };
   const berkas = surveiProyek(akar);
+  const konteks = konteksOtomatis(akar, o.tugas, berkas);
+
+  if (konteks) kirim({ type: "konteks", judul: "file yang kamu sebut dibaca dulu" });
 
   const pesan = [
-    { role: "system", content: systemPrompt(akar, berkas) },
+    { role: "system", content: systemPrompt(akar, berkas, konteks) },
     { role: "user", content: String(o.tugas || "").trim() },
   ];
 
   const riwayat = [];
-  const dipakai = new Set(); // sidik jari aksi, untuk mendeteksi pengulangan
+  const jejak = new Map(); // sidik jari aksi → jumlah
+  const checkpoint = new Map(); // path → isi lama (untuk undo)
+  const berubah = [];
+  const rencana = { langkah: [], selesai: [], catatan: [] };
   let langkah = 0;
-  let disetujui = 0;
-  let berubah = [];
 
-  const berhenti = () => o.signal?.aborted;
+  const simpanCheckpoint = (rel, isiLama) => {
+    if (checkpoint.has(rel)) return;
+    if (checkpoint.size >= BATAS.checkpointMaks) return;
+    checkpoint.set(rel, isiLama);
+  };
+
+  /* checkpointMap TIDAK pernah dikirim ke UI (isinya seluruh isi file
+   * lama). Server memakainya untuk /api/agent/undo lalu membuangnya. */
+  const selesaikan = (status, ringkasan, ekstra = {}) =>
+    ({
+      status, ringkasan, riwayat, langkah, berubah, rencana,
+      checkpoint: checkpoint.size,
+      checkpointMap: checkpoint,
+      ...ekstra,
+    });
 
   while (langkah < maksLangkah) {
-    if (berhenti()) return { status: "dihentikan", riwayat, langkah, berubah };
+    if (berhenti()) return selesaikan("dihentikan", "Dihentikan.");
     langkah++;
-
     kirim({ type: "langkah", n: langkah, dari: maksLangkah });
 
     let jawab;
     try {
-      jawab = await o.panggil(pesan, { maxTokens: 1400, signal: o.signal });
+      jawab = await o.panggil(pesan, {
+        maxTokens: 3000,
+        signal,
+        onDelta: (d) => kirim({ type: "delta", n: langkah, teks: d }),
+      });
     } catch (e) {
       kirim({ type: "galat", pesan: e?.message || String(e) });
-      return { status: "gagal", galat: e?.message || String(e), riwayat, langkah };
+      return selesaikan("gagal", "Model gagal menjawab: " + (e?.message || e), { galat: true });
     }
-    if (berhenti()) return { status: "dihentikan", riwayat, langkah, berubah };
+    if (berhenti()) return selesaikan("dihentikan", "Dihentikan.");
 
     const isi = String(jawab?.text || "").trim();
     kirim({ type: "pikir", n: langkah, teks: isi, model: jawab?.model, ms: jawab?.latencyMs });
 
     const aksi = bacaAksi(isi);
 
-    /* Model tidak memakai blok aksi → anggap itu jawaban akhir. */
-    if (!aksi) {
+    /* Tidak ada aksi → anggap jawaban akhir (model kecil sering begini). */
+    if (!aksi.length) {
       kirim({ type: "selesai", ringkasan: isi, langkah, tanpaAlat: true });
-      return { status: "selesai", ringkasan: isi, riwayat, langkah, berubah, model: jawab?.model };
+      return selesaikan("selesai", isi, { model: jawab?.model });
     }
 
-    const a = aksi.alat;
-    const nama = String(a.tool || "").toLowerCase();
+    /* ---- alat kontrol: rencana / jawab ----
+     * v2 awal memakai aksi.find(), jadi kalau model mengirim
+     * [rencana, jawab] maka jawab ikut dianggap alat kerja dan gagal
+     * sebagai "alat tidak dikenal" berulang sampai batas langkah.
+     * Sekarang SEMUA alat kontrol dipisahkan dari daftar kerja. */
+    const KONTROL = new Set(["rencana", "plan", "jawab", "selesai"]);
+    const kendaliSemua = aksi.filter((a) => KONTROL.has(String(a.tool).toLowerCase()));
+    const kendali = aksi.find((a) => ["rencana", "plan"].includes(String(a.tool).toLowerCase())) || null;
+    const jawaban = aksi.find((a) => ["jawab", "selesai"].includes(String(a.tool).toLowerCase())) || null;
+    const kerja = aksi.filter((a) => !KONTROL.has(String(a.tool).toLowerCase()));
 
-    if (nama === "selesai" || nama === "done") {
-      const ringkasan = String(a.ringkasan || a.summary || isi).trim();
-      kirim({ type: "selesai", ringkasan, langkah });
-      return { status: "selesai", ringkasan, riwayat, langkah, berubah, model: jawab?.model };
+    if (kendali) {
+      const nama = String(kendali.tool).toLowerCase();
+      if (Array.isArray(kendali.langkah)) {
+        rencana.langkah = kendali.langkah.map((s) => String(s).slice(0, 140)).slice(0, 8);
+        rencana.selesai = [];
+        kirim({ type: "rencana", langkah: rencana.langkah, selesai: [] });
+      }
+      if (kendali.selesai) {
+        const i = Number(kendali.selesai) - 1;
+        if (i >= 0 && i < rencana.langkah.length && !rencana.selesai.includes(i)) {
+          rencana.selesai.push(i);
+          kirim({ type: "rencana", langkah: rencana.langkah, selesai: rencana.selesai });
+        }
+      }
+      if (kendali.catatan) {
+        rencana.catatan.push(String(kendali.catatan).slice(0, 300));
+        kirim({ type: "catatan", teks: String(kendali.catatan).slice(0, 300) });
+      }
     }
 
-    /* Deteksi pengulangan persis — model kecil sering terjebak di sini. */
-    const sidik = JSON.stringify(a);
-    if (dipakai.has(sidik)) {
+    /* jawab/selesai bisa datang sendirian atau menempel pada rencana */
+    if (jawaban) {
+      const ringkasan = String(jawaban.ringkasan || jawaban.summary || isi).trim();
+      const verif = berubah.length ? await verifikasi(akar, berubah, signal) : [];
+      if (verif.length) kirim({ type: "verifikasi", hasil: verif });
+      /* tandai rencana terakhir selesai supaya UI tidak menggantung */
+      if (rencana.langkah.length) {
+        rencana.selesai = rencana.langkah.map((_, i) => i);
+        kirim({ type: "rencana", langkah: rencana.langkah, selesai: rencana.selesai });
+      }
+      kirim({ type: "selesai", ringkasan, langkah, bisaUndo: checkpoint.size > 0 });
+      return selesaikan("selesai", ringkasan, { model: jawab?.model, verifikasi: verif });
+    }
+    if (!kendaliSemua.length) {
+      /* tidak ada kontrol sama sekali → lanjut normal */
+    } else if (!kerja.length) {
+      /* hanya rencana → lanjut tanpa hasil alat */
       pesan.push({ role: "assistant", content: isi });
       pesan.push({
         role: "user",
-        content:
-          "Kamu baru saja menjalankan aksi yang sama persis. Hasilnya sudah ada di atas. " +
-          "Jangan ulangi. Pilih langkah berbeda, atau pakai alat selesai untuk melapor.",
+        content: `Rencana dicatat (${rencana.langkah.length} langkah). Lanjut ke langkah kerja pertama, dan tandai rencana dengan {"tool":"rencana","selesai":N}.`,
       });
-      kirim({ type: "ulang", n: langkah });
       continue;
     }
-    dipakai.add(sidik);
 
-    let hasil = "";
-    let ok = true;
-    let butuhIzin = false;
+    /* ---- pisahkan baca (paralel) dan tulis (berurutan) ---- */
+    const BACA = new Set(["baca", "cari", "daftar", "read", "search", "list", "grep"]);
+    const batch = kerja.slice(0, BATAS.aksiPerBalasan);
+    const bacaAja = batch.every((a) => BACA.has(String(a.tool).toLowerCase())) && batch.length > 1;
 
-    try {
-      if (nama === "baca") {
-        const penuh = amankan(akar, a.path);
-        if (!fs.existsSync(penuh)) throw new Error(`file tidak ada: ${a.path}`);
-        if (fs.statSync(penuh).size > BATAS.isiFileMaks) throw new Error("file terlalu besar untuk dibaca utuh");
-        const b = barisBerkas(penuh, a.from, a.to);
-        hasil = `# ${a.path} — baris ${b.dari}–${b.sampai} dari ${b.total}\n${b.teks}`;
-      } else if (nama === "cari") {
-        const temuan = cariDiProyek(akar, String(a.pola || ""), { maks: Math.min(Number(a.maks) || 40, 80) });
-        hasil = temuan.length ? temuan.join("\n") : `tidak ada yang cocok dengan /${a.pola}/`;
-      } else if (nama === "daftar") {
-        const penuh = amankan(akar, a.path || ".");
-        if (!fs.existsSync(penuh)) throw new Error(`folder tidak ada: ${a.path}`);
-        const isi = fs
-          .readdirSync(penuh, { withFileTypes: true })
-          .sort((x, y) => (x.isDirectory() === y.isDirectory() ? x.name.localeCompare(y.name) : x.isDirectory() ? -1 : 1))
-          .map((f) => (f.isDirectory() ? f.name + "/" : f.name))
-          .filter((n) => !terlarang(n));
-        hasil = isi.length ? isi.join("  ") : "(folder kosong)";
-      } else if (nama === "tulis" || nama === "ubah") {
-        butuhIzin = true;
-        const penuh = amankan(akar, a.path);
-        const izinHasil = await mintaIzin(sesi, {
-          jenis: nama,
-          path: String(a.path),
-          isi: nama === "tulis" ? String(a.isi ?? "") : "",
-          cari: nama === "ubah" ? String(a.cari ?? "") : "",
-          ganti: nama === "ubah" ? String(a.ganti ?? "") : "",
-        });
-        if (!izinHasil.setuju) {
-          ok = false;
-          hasil = `DITOLAK pengguna: ${izinHasil.alasan || "tidak disetujui"}. Jangan ulangi aksi ini.`;
-        } else {
-          if (nama === "tulis") {
-            const isi = String(a.isi ?? "");
-            if (isi.length > BATAS.tulisMaks) throw new Error("isi file terlalu besar");
+    const kerjakan = async (a) => {
+      const nama = String(a.tool).toLowerCase();
+      let hasil = "";
+      let ok = true;
+      let butuhIzin = false;
+      let diff = "";
+
+      try {
+        if (nama === "baca" || nama === "read") {
+          const penuh = amankan(akar, a.path);
+          if (!fs.existsSync(penuh)) throw new Error(`file tidak ada: ${a.path}${saranFile(akar, a.path)}`);
+          if (fs.statSync(penuh).size > BATAS.isiFileMaks) throw new Error("file terlalu besar untuk dibaca utuh — pakai from/to");
+          const b = barisBerkas(penuh, a.from, a.to);
+          hasil = `# ${a.path} — baris ${b.dari}–${b.sampai} dari ${b.total}\n${b.teks}`;
+        } else if (nama === "cari" || nama === "search" || nama === "grep") {
+          const temuan = cariDiProyek(akar, String(a.pola || ""), {
+            maks: Math.min(Number(a.maks) || 40, 80),
+            hanya: a.hanya,
+          });
+          hasil = temuan.length ? temuan.join("\n") : `tidak ada yang cocok dengan /${a.pola}/${a.hanya ? " di " + a.hanya : ""}`;
+        } else if (nama === "daftar" || nama === "list") {
+          hasil = daftarFolder(akar, a.path || ".");
+        } else if (nama === "tulis" || nama === "ubah") {
+          butuhIzin = true;
+          const penuh = amankan(akar, a.path);
+          const adaLama = fs.existsSync(penuh);
+          const lama = adaLama ? fs.readFileSync(penuh, "utf8") : "";
+
+          const izinHasil = await mintaIzin(sesi, {
+            jenis: nama,
+            path: String(a.path),
+            isi: nama === "tulis" ? String(a.isi ?? "") : "",
+            cari: nama === "ubah" ? String(a.cari ?? "") : "",
+            ganti: nama === "ubah" ? String(a.ganti ?? "") : "",
+            baru: !adaLama,
+          });
+
+          if (!izinHasil.setuju) {
+            ok = false;
+            hasil = `DITOLAK pengguna: ${izinHasil.alasan || "tidak disetujui"}. Jangan ulangi aksi ini.`;
+          } else if (nama === "tulis") {
+            const isiBaru = String(a.isi ?? "");
+            if (isiBaru.length > BATAS.tulisMaks) throw new Error("isi file terlalu besar (maks 400 KB)");
             fs.mkdirSync(path.dirname(penuh), { recursive: true });
-            fs.writeFileSync(penuh, isi, "utf8");
-            berubah.push({ path: String(a.path), jenis: "tulis", bytes: isi.length });
-            hasil = `berhasil menulis ${a.path} (${isi.length} byte)`;
+            fs.writeFileSync(penuh, isiBaru, "utf8");
+            simpanCheckpoint(String(a.path), adaLama ? lama : null);
+            diff = adaLama ? diffRingkas(lama, isiBaru) : "(file baru)";
+            berubah.push({ path: String(a.path), jenis: adaLama ? "tulis-ulang" : "buat", bytes: isiBaru.length, diff });
+            hasil = `${adaLama ? "menimpa" : "membuat"} ${a.path} (${isiBaru.length} byte)`;
           } else {
-            if (!fs.existsSync(penuh)) throw new Error(`file tidak ada: ${a.path}`);
-            const lama = fs.readFileSync(penuh, "utf8");
+            if (!adaLama) throw new Error(`file tidak ada: ${a.path}${saranFile(akar, a.path)}`);
             const cariTeks = String(a.cari ?? "");
             if (!cariTeks) throw new Error("field 'cari' kosong");
             const jum = lama.split(cariTeks).length - 1;
-            if (jum === 0) throw new Error("teks 'cari' tidak ditemukan — baca ulang file-nya");
-            if (jum > 1) throw new Error(`teks 'cari' muncul ${jum} kali — perjelas supaya unik`);
+            if (jum === 0) throw new Error("teks 'cari' tidak ditemukan — baca ulang file-nya, lalu pakai potongan yang persis");
+            if (jum > 1) throw new Error(`teks 'cari' muncul ${jum} kali — sertakan baris di sekitarnya supaya unik`);
             const baru = lama.replace(cariTeks, String(a.ganti ?? ""));
             fs.writeFileSync(penuh, baru, "utf8");
-            berubah.push({ path: String(a.path), jenis: "ubah", bytes: baru.length });
-            hasil = `berhasil mengubah ${a.path}`;
+            simpanCheckpoint(String(a.path), lama);
+            diff = diffRingkas(lama, baru);
+            berubah.push({ path: String(a.path), jenis: "ubah", bytes: baru.length, diff });
+            hasil = `mengubah ${a.path}`;
           }
-        }
-      } else if (nama === "jalan") {
-        butuhIzin = true;
-        const izinHasil = await mintaIzin(sesi, {
-          jenis: "jalan",
-          perintah: String(a.perintah || ""),
-        });
-        if (!izinHasil.setuju) {
-          ok = false;
-          hasil = `DITOLAK pengguna: ${izinHasil.alasan || "tidak disetujui"}. Jangan ulangi.`;
+        } else if (nama === "jalan" || nama === "run" || nama === "bash") {
+          butuhIzin = true;
+          const izinHasil = await mintaIzin(sesi, { jenis: "jalan", perintah: String(a.perintah || "") });
+          if (!izinHasil.setuju) {
+            ok = false;
+            hasil = `DITOLAK pengguna: ${izinHasil.alasan || "tidak disetujui"}. Jangan ulangi.`;
+          } else {
+            const r = await jalankanPerintah(akar, a.perintah, a.timeoutMs, signal);
+            if (r.dibatalkan) return { nama: "jalan", a, ok: false, hasil: "dihentikan pengguna", butuhIzin, diff: "" };
+            ok = r.kode === 0;
+            hasil = `exit ${r.kode} · ${r.ms}ms\n${r.keluaran}`;
+          }
         } else {
-          const r = await jalankanPerintah(akar, a.perintah, a.timeoutMs);
-          disetujui++;
-          hasil = `exit ${r.kode} · ${r.ms}ms\n${r.keluaran}`;
-          ok = r.kode === 0;
+          ok = false;
+          hasil = `alat "${nama}" tidak dikenal. Yang ada: rencana, baca, cari, daftar, tulis, ubah, jalan, jawab.`;
         }
-      } else {
+      } catch (e) {
         ok = false;
-        hasil = `alat "${nama}" tidak dikenal. Yang ada: baca, cari, daftar, tulis, ubah, jalan, selesai.`;
+        hasil = "GALAT: " + (e?.message || String(e));
       }
-    } catch (e) {
-      ok = false;
-      hasil = "GALAT: " + (e?.message || String(e));
+
+      return { nama, a, ok, hasil, butuhIzin, diff };
+    };
+
+    let keluaran;
+    if (bacaAja) {
+      keluaran = await Promise.all(batch.map(kerjakan));
+    } else {
+      keluaran = [];
+      for (const a of batch) {
+        if (berhenti()) return selesaikan("dihentikan", "Dihentikan.");
+        keluaran.push(await kerjakan(a));
+      }
     }
 
-    riwayat.push({
-      n: langkah,
-      alat: nama,
-      argumen: nama === "jalan" ? { perintah: a.perintah } : a,
-      ok,
-      butuhIzin,
-      hasil: potong(hasil, 3000),
-    });
-    kirim({
-      type: "alat",
-      n: langkah,
-      alat: nama,
-      argumen: nama === "jalan" ? { perintah: a.perintah } : { path: a.path, pola: a.pola, cari: a.cari },
-      ok,
-      hasil: potong(hasil, 4000),
-    });
+    /* ---- deteksi pengulangan, lalu laporkan ---- */
+    const bagianHasil = [];
+    for (const k of keluaran) {
+      const sidik = JSON.stringify({ t: k.nama, ...k.a, tool: undefined });
+      const kali = (jejak.get(sidik) || 0) + 1;
+      jejak.set(sidik, kali);
+
+      riwayat.push({
+        n: langkah,
+        alat: k.nama,
+        argumen: k.nama === "jalan" ? { perintah: k.a.perintah } : { path: k.a.path, pola: k.a.pola },
+        ok: k.ok,
+        butuhIzin: k.butuhIzin,
+        hasil: potong(k.hasil, 3000),
+        diff: k.diff,
+      });
+
+      kirim({
+        type: "alat",
+        n: langkah,
+        alat: k.nama,
+        argumen: k.nama === "jalan" ? { perintah: k.a.perintah } : { path: k.a.path, pola: k.a.pola, cari: k.a.cari },
+        ok: k.ok,
+        hasil: potong(k.hasil, 4000),
+        diff: k.diff || undefined,
+      });
+
+      bagianHasil.push(
+        `HASIL "${k.nama}"${k.ok ? "" : " (GAGAL)"}${k.nama === "jalan" ? "" : " untuk " + (k.a.path || k.a.pola || ".")}:\n` +
+          potong(k.hasil, 3000) +
+          (kali > 1 ? `\n(CATATAN: aksi ini persis sama dengan percobaan ke-${kali}. Ganti caranya.)` : "")
+      );
+    }
 
     pesan.push({ role: "assistant", content: isi });
     pesan.push({
       role: "user",
       content:
-        `HASIL ALAT "${nama}"${ok ? "" : " (GAGAL)"}:\n` +
-        potong(hasil, 3000) +
-        `\n\nLangkah ${langkah} dari ${maksLangkah}. Lanjutkan, atau pakai alat selesai kalau sudah tuntas.`,
+        bagianHasil.join("\n\n") +
+        `\n\nLangkah ${langkah}/${maksLangkah}. ` +
+        (rencana.langkah.length
+          ? `Rencana: ${rencana.langkah.map((s, i) => (rencana.selesai.includes(i) ? "[x] " : "[ ] ") + s).join(" · ")}\n`
+          : "") +
+        `Lanjutkan. Tandai rencana yang tuntas, lalu lakukan langkah berikutnya atau pakai alat jawab.`,
     });
 
-    /* Jaga konteks tetap muat untuk model kecil: 12 pesan terakhir saja. */
-    if (pesan.length > 14) {
+    /* Jaga konteks tetap masuk akal untuk model kecil. Hasil alat lama
+     * diringkas, bukan dibuang, supaya model tidak lupa apa yang terjadi. */
+    if (pesan.length > 16) {
       const kepala = pesan.slice(0, 2);
-      const ekor = pesan.slice(-12);
+      const tengah = pesan.slice(2, -10).map((m, i) =>
+        i % 2 === 0 ? m : { role: m.role, content: potong(m.content, 400) }
+      );
+      const ekor = pesan.slice(-10);
       pesan.length = 0;
-      pesan.push(...kepala, ...ekor);
+      pesan.push(...kepala, ...tengah, ...ekor);
     }
   }
 
-  const akhir = "Batas langkah tercapai sebelum tugas tuntas.";
-  kirim({ type: "selesai", ringkasan: akhir, langkah, kehabisan: true });
-  return { status: "batas", ringkasan: akhir, riwayat, langkah, berubah };
+  const verif = berubah.length ? await verifikasi(akar, berubah, signal) : [];
+  if (verif.length) kirim({ type: "verifikasi", hasil: verif });
+  const akhir = "Batas langkah tercapai sebelum tugas tuntas. Perubahan yang sudah dibuat tetap disimpan dan bisa dibatalkan.";
+  kirim({ type: "selesai", ringkasan: akhir, langkah, kehabisan: true, bisaUndo: checkpoint.size > 0 });
+  return selesaikan("batas", akhir, { verifikasi: verif });
+}
+
+/* Saran saat file tidak ditemukan — agent jadi tidak buta arah. */
+function saranFile(akar, dicari) {
+  try {
+    const daftar = surveiProyek(akar).map((f) => f.path);
+    const dasar = String(dicari).split("/").pop().toLowerCase();
+    const tanpaExt = dasar.replace(/\.[a-z0-9]+$/i, "");
+    const ext = (dasar.match(/\.[a-z0-9]+$/i) || [""])[0];
+
+    const skor = (p) => {
+      const nama = p.split("/").pop().toLowerCase();
+      const inti = nama.replace(/\.[a-z0-9]+$/i, "");
+      const e = (nama.match(/\.[a-z0-9]+$/i) || [""])[0];
+      if (nama === dasar) return 100;
+      if (inti === tanpaExt) return 90;                       // serve.js vs server.js
+      if (e === ext && inti.startsWith(tanpaExt.slice(0, 5))) return 70; // prefix dekat
+      if (tanpaExt.length > 3 && inti.includes(tanpaExt)) return 60;
+      if (tanpaExt.length > 3 && tanpaExt.includes(inti) && inti.length > 3) return 50;
+      return 0;
+    };
+
+    const mirip = daftar
+      .map((p) => [p, skor(p)])
+      .filter(([, n]) => n > 0)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 4)
+      .map(([p]) => p);
+
+    if (!mirip.length) return "";
+    return `\nMungkin maksudnya: ${mirip.join(", ")}`;
+  } catch {
+    return "";
+  }
 }

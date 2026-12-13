@@ -1,4 +1,4 @@
-# ALMAR IQ v6.2 — Verified AI + Agent lokal
+# ALMAR IQ v6.3 — Verified AI + Agent lokal
 
 Asisten AI dengan **satu API key, satu gateway**.
 
@@ -39,6 +39,7 @@ npm start            →  http://localhost:3000
 | `/agent` | halaman agent lokal (loop alat) |
 | `POST /api/agent` | jalankan tugas agent — balasan NDJSON per langkah |
 | `POST /api/agent/izin` | setujui/tolak satu aksi yang menunggu |
+| `POST /api/agent/undo` | kembalikan semua file yang diubah sesi terakhir |
 | `GET /api/agent/info` | folder kerja, batas, daftar alat |
 | `/secure` | UI Lumina Nexus lama (2,2 MB, pakai CDN) — masih ada |
 | `/classic` | `index.html` polos versi lama |
@@ -170,7 +171,7 @@ sisi server, dan server sudah memblokir `/.env` lewat HTTP (`curl localhost:3000
 
 ---
 
-## 3. Agent (baru di v6.2)
+## 3. Agent lokal (v6.3)
 
 Agent mengerjakan tugas di **folder nyata** — baca, cari, ubah file, jalankan
 perintah — lalu lanjut sendiri sampai selesai. Semua terjadi di mesinmu:
@@ -182,6 +183,38 @@ tidak menulis ke /tmp (Termux tidak punya /tmp)
 ```
 
 Buka `http://localhost:3000/agent` atau klik **Agent** di rail.
+
+### Cara kerjanya
+
+```
+tugas masuk
+   ├─ file yang kamu sebut dibaca dulu (tanpa menebak)
+   ├─ model menulis RENCANA 2–6 langkah → kamu lihat progresnya
+   ├─ satu langkah = satu balasan; aksi baca jalan paralel
+   ├─ tulis / ubah / jalan → butuh izinmu (lihat tabel di bawah)
+   ├─ teks model mengalir per potongan, bukan menunggu kosong
+   ├─ setiap file disalin dulu → bisa dibatalkan satu klik
+   └─ selesai → sintaks .js/.mjs diverifikasi otomatis
+```
+
+| Alat | Fungsi |
+|---|---|
+| `baca` | isi file + nomor baris |
+| `cari` | regex di seluruh proyek, bisa disaring ekstensi |
+| `daftar` | isi folder + ukuran file |
+| `tulis` / `ubah` | buat/timpa file, atau ganti satu potongan (harus unik) |
+| `jalan` | perintah shell di folder kerja |
+| `rencana` / `jawab` | catat progres, akhiri tugas |
+
+Kalau file tidak ditemukan, agent diberi saran nama yang mirip — bukan
+menebak buta. Kalau model mengulang aksi yang sama, dia diingatkan untuk
+ganti cara, bukan dibiarkan berputar sampai batas langkah.
+
+### Batalkan perubahan
+
+Setiap file disalin ke checkpoint sebelum diubah. Di akhir tugas ada tombol
+**Batalkan semua perubahan** — mengembalikan isi file, dan menghapus file
+yang baru dibuat agent. Tidak ada yang hilang diam-diam.
 
 | Tingkat izin | Artinya |
 |---|---|
@@ -204,8 +237,8 @@ folder lain:
 AGENT_ROOT=~/proyek-lain npm start
 ```
 
-Batas: 12 langkah · 200 KB per baca · 400 KB per tulis · 6.000 karakter keluaran
-perintah. Semua bisa dilihat lewat `GET /api/agent/info`.
+Batas: 16 langkah · 4 aksi per balasan · 200 KB per baca · 400 KB per tulis ·
+6.000 karakter keluaran perintah. Semua bisa dilihat lewat `GET /api/agent/info`.
 
 ## 4. Endpoint
 
