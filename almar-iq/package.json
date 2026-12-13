@@ -1,6 +1,6 @@
 {
   "name": "almar-iq",
-  "version": "6.2.0",
+  "version": "6.3.0",
   "description": "ALMAR IQ — Verified AI. Satu key, pilih provider sendiri (freeLLMAPI / OpenRouter / Kilo / Vercel / Experiential).",
   "type": "module",
   "scripts": {

@@ -105,6 +105,11 @@ button{font:inherit;color:inherit}
   color:var(--ink);
 }
 .rail-action[aria-pressed="true"] svg{stroke:var(--accent)}
+@media (max-width:420px){
+  .rail-jit{display:none}
+  .ag-det>summary .arg{max-width:30vw}
+  .ag-tag{display:none}   /* label "tanpa koneksi luar" makan tempat di layar sempit */
+}
 .rail-jit{
   margin-left:auto;font:9px/1.6 var(--mono);letter-spacing:.08em;text-transform:uppercase;
   color:var(--ink-3);border:1px solid var(--line);border-radius:3px;padding:0 4px;
@@ -497,6 +502,44 @@ kbd{
 .st.gagal{color:var(--err);border-color:color-mix(in srgb,var(--err) 38%,transparent)}
 .st.tunggu{color:var(--warn);border-color:color-mix(in srgb,var(--warn) 38%,transparent)}
 
+.ag-det{border-top:1px solid var(--line-soft);padding:0}
+.ag-det:first-child{border-top:0}
+.ag-det>summary{
+  display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;
+  padding:6px 0 6px 34px;cursor:pointer;list-style:none;
+  font:11.5px/1.6 var(--mono);color:var(--ink-2);
+  position:relative;
+}
+.ag-det>summary::-webkit-details-marker{display:none}
+.ag-det>summary .seq{
+  position:absolute;left:0;width:26px;text-align:right;
+  font:10px/2 var(--mono);color:var(--ink-3);
+}
+.ag-det>summary .alat{color:var(--accent);letter-spacing:.04em}
+.ag-det>summary .arg{
+  color:var(--ink-3);max-width:min(46ch,100%);
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.ag-det>summary .gist{
+  color:var(--ink-3);font-size:10.5px;margin-left:auto;white-space:nowrap;
+}
+.ag-det>summary:hover .alat{color:var(--ink)}
+.ag-det>summary::after{
+  content:"›";position:absolute;right:0;top:5px;color:var(--ink-3);font-size:14px;
+  transition:transform .15s;transform:rotate(90deg);
+}
+.ag-det[open]>summary::after{transform:rotate(-90deg)}
+.ag-det[open]>summary{color:var(--ink)}
+.ag-det>.isi{padding:0 0 10px 34px}
+.ag-pikir{padding:5px 0 5px 34px;position:relative;border-top:1px solid var(--line-soft)}
+.ag-pikir:first-child{border-top:0}
+.ag-pikir .seq{position:absolute;left:0;width:26px;text-align:right;font:10px/1.9 var(--mono);color:var(--ink-3)}
+.ag-pikir .t{
+  font-size:12.5px;line-height:1.65;color:var(--ink-2);white-space:pre-wrap;
+}
+.ag-pikir .t::before{content:"“";color:var(--ink-3)}
+.ag-pikir .t::after{content:"”";color:var(--ink-3)}
+
 .ag-langkah pre{
   margin:0;max-height:230px;overflow:auto;
   font:11.5px/1.65 var(--mono);color:var(--ink-2);
@@ -538,6 +581,52 @@ kbd{
 }
 .ag-izin .aksi .ya{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 20%,transparent);color:var(--ink)}
 .ag-izin .aksi button:hover{border-color:var(--ink-3);color:var(--ink)}
+.ag-rencana{
+  border:1px solid var(--line);border-radius:var(--r-sm);
+  background:var(--surface);padding:10px 13px;margin:0 0 16px;
+}
+.ag-rencana .hd{
+  display:flex;align-items:center;gap:8px;margin-bottom:7px;
+  font:9.5px/1.6 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3);
+}
+.ag-rencana .hd .jml{margin-left:auto;letter-spacing:0;text-transform:none}
+.ag-rencana ol{margin:0;padding:0;list-style:none;counter-reset:r}
+.ag-rencana li{
+  position:relative;padding:3px 0 3px 23px;font-size:12.5px;line-height:1.55;color:var(--ink-2);
+}
+.ag-rencana li::before{
+  counter-increment:r;content:counter(r,decimal-leading-zero);
+  position:absolute;left:0;top:3px;font:10px/2 var(--mono);color:var(--ink-3);
+}
+.ag-rencana li.done{color:var(--ink-3);text-decoration:line-through;text-decoration-color:var(--line)}
+.ag-rencana li.done::before{content:"✓";color:var(--ok);font-size:11px}
+.ag-rencana li.kini{color:var(--ink)}
+.ag-rencana li.kini::before{color:var(--accent)}
+
+.ag-diff{
+  margin:5px 0 0;font:11px/1.6 var(--mono);
+  border:1px solid var(--line-soft);border-radius:5px;overflow:hidden;
+}
+.ag-diff div{padding:1px 9px;white-space:pre-wrap;word-break:break-word}
+.ag-diff .tambah{color:var(--ok);background:color-mix(in srgb,var(--ok) 7%,transparent)}
+.ag-diff .buang{color:var(--err);background:color-mix(in srgb,var(--err) 7%,transparent)}
+.ag-diff .info{color:var(--ink-3)}
+
+.ag-alir{
+  font:11.5px/1.7 var(--mono);color:var(--ink-3);
+  border-left:2px solid var(--line);padding:2px 0 2px 10px;margin:4px 0 0;
+  white-space:pre-wrap;word-break:break-word;max-height:170px;overflow:hidden;
+}
+.ag-alir .arah{color:var(--accent)}
+
+.ag-undo{
+  display:inline-flex;align-items:center;gap:7px;margin-top:10px;
+  border:1px solid var(--line);background:transparent;border-radius:5px;
+  padding:6px 12px;font:12px/1 var(--sans);font-weight:550;color:var(--ink-2);cursor:pointer;transition:.13s;
+}
+.ag-undo:hover{border-color:var(--err);color:var(--err)}
+.ag-undo svg{width:12px;height:12px;stroke:currentColor}
+
 .ag-kosong{
   border:1px dashed var(--line);border-radius:var(--r-sm);
   padding:18px;text-align:center;color:var(--ink-3);
@@ -578,6 +667,28 @@ kbd{
   .acts{opacity:1}
   .turn{gap:6px}
   .thread{gap:22px;padding-top:22px}
+
+  /* ---- agent di layar HP ---- */
+  .ag-bar{font-size:10px;padding:7px 9px;gap:6px}
+  .ag-root{font-size:10px}
+  .ag-opsi{gap:5px}
+  .ag-opsi button{padding:5px 9px;font-size:10.5px}
+  .ag-tugas textarea{font-size:14px;padding:11px}   /* ≥16px? 14px cukup, tidak memicu zoom iOS karena bukan input */
+  .ag-kirim{padding:7px 8px;flex-wrap:wrap;gap:6px}
+  .ag-kirim .sisa{font-size:10px;flex:1 1 100%;order:2}
+  .ag-kirim button{order:1;margin-left:auto}
+  .ag-det>summary{padding-left:26px;gap:6px}
+  .ag-det>summary .seq{width:20px}
+  .ag-det>summary .arg{max-width:38vw}
+  .ag-det>summary .gist{display:none}                /* ringkasan panjang disembunyikan, hasilnya tetap bisa dibuka */
+  .ag-det>.isi{padding-left:26px}
+  .ag-pikir,.ag-langkah{padding-left:26px}
+  .ag-pikir .seq,.ag-langkah .n{width:20px}
+  .ag-rencana{padding:9px 11px}
+  .ag-rencana li{font-size:12px;padding-left:21px}
+  .ag-izin{padding:10px 12px;position:sticky;bottom:8px}
+  .ag-izin .aksi button{flex:1;padding:9px 10px}
+  .ag-diff{font-size:10.5px}
 }
 @media (max-width:420px){
   .field-bar .mode{padding:4px 8px;font-size:10px}
@@ -738,6 +849,11 @@ kbd{
                 <span id="agGoTeks">Jalankan</span>
               </button>
             </div>
+          </div>
+
+          <div class="ag-rencana" id="agRencana" style="display:none">
+            <div class="hd">rencana <span class="jml" id="agRencanaJml"></span></div>
+            <ol id="agRencanaIsi"></ol>
           </div>
 
           <div class="ag-log" id="agLog" aria-live="polite" aria-relevant="additions"></div>
@@ -1516,34 +1632,125 @@ function argSingkat(a) {
   return "";
 }
 
-function logPikir(n, teks, model) {
-  const el = elLangkah(n, "pikir");
-  const isi = el.querySelector(".isi");
-  /* tampilkan niatnya saja; blok aksi mentah tidak perlu dibaca manusia */
-  const tanpaBlok = String(teks).replace(/```[\s\S]*?```/g, "").trim();
-  const t = tanpaBlok || "(menyiapkan aksi)";
-  isi.innerHTML =
-    '<div class="hd"><span class="alat">pikir</span>' +
-      (model ? '<span class="arg">' + esc(model) + "</span>" : "") +
-    "</div>" +
-    '<div class="teks">' + esc(t.slice(0, 1200)) + "</div>";
+/* Saat model mulai mengalirkan teks, wadah kosong sudah dipasang di log
+ * supaya huruf demi huruf muncul di tempatnya — bukan "plop" sekaligus. */
+let pikirAktif = null;
+
+function seq(n) {
+  return '<span class="seq">' + (n ? String(n).padStart(2, "0") : "·") + "</span>";
+}
+
+function mulaiPikir(n) {
+  if (pikirAktif && pikirAktif.n === n) return;
+  const el = document.createElement("div");
+  el.className = "ag-pikir";
+  el.innerHTML = seq(n) + '<div class="t"></div>';
   agLog().appendChild(el);
+  pikirAktif = { el, teks: "", n };
   gulirAgent();
 }
 
-function logAlat(n, alat, arg, ok, hasil, tunggu) {
-  const el = elLangkah(n, "alat");
+function alirDelta(d) {
+  if (!pikirAktif) return;
+  pikirAktif.teks += d;
+  const kotak = pikirAktif.el.querySelector(".t");
+  if (!kotak) return;
+
+  const mentah = pikirAktif.teks;
+
+  /* Blok aksi yang SUDAH lengkap dibuang dari tampilan. Blok yang masih
+   * terbuka JANGAN ikut dibuang: pola lama /```[\s\S]*?(```|$)/ menelan
+   * seluruh teks yang sedang mengalir sehingga kotak selalu kosong. */
+  const tanpaLengkap = mentah.replace(/```[\s\S]*?```/g, "");
+  const buka = tanpaLengkap.lastIndexOf("```");
+
+  let tampil;
+  if (buka >= 0) {
+    const prosa = tanpaLengkap.slice(0, buka).trim();
+    const sedang = tanpaLengkap.slice(buka + 3).replace(/^[a-z]+\s*/i, "").replace(/\s+/g, " ").trim();
+    tampil = (prosa ? prosa + "\n" : "") + (sedang ? "⏳ " + sedang.slice(0, 100) : "⏳ menyusun aksi");
+  } else {
+    tampil = tanpaLengkap.trim();
+  }
+
+  kotak.textContent = tampil.slice(-900);
+  if (nearBottomAgent()) gulirAgent();
+}
+
+function nearBottomAgent() {
+  const page = $("#pageAgent");
+  if (!page) return true;
+  return page.scrollHeight - page.scrollTop - page.clientHeight < 140;
+}
+
+/* Niat model jadi satu baris pendek. Blok aksi mentah, nama model, dan
+ * basa-basi "aku akan..." tidak perlu memenuhi layar. */
+function gistPikir(teks) {
+  const prosa = String(teks).replace(/```[\s\S]*?```/g, " ").replace(/\s+/g, " ").trim();
+  if (!prosa) return "menjalankan aksi";
+  const kalimat = prosa.split(/(?<=[.!?])\s/)[0] || prosa;
+  return kalimat.length > 110 ? kalimat.slice(0, 110) + "…" : kalimat;
+}
+
+function logPikir(n, teks, model) {
+  const isi = gistPikir(teks);
+
+  if (pikirAktif && pikirAktif.n === n) {
+    const kotak = pikirAktif.el.querySelector(".t");
+    if (kotak) kotak.textContent = isi;
+    pikirAktif = null;
+    gulirAgent();
+    return;
+  }
+
+  const el = document.createElement("div");
+  el.className = "ag-pikir";
+  el.innerHTML = seq(n) + '<div class="t">' + esc(isi) + "</div>";
+  agLog().appendChild(el);
+  pikirAktif = null;
+  gulirAgent();
+}
+
+function barisDiff(d) {
+  return String(d).split("\n").map((b) => {
+    const kelas = b.startsWith("+") ? "tambah" : b.startsWith("-") ? "buang" : "info";
+    return '<div class="' + kelas + '">' + esc(b) + "</div>";
+  }).join("");
+}
+
+/* Satu baris ringkas; isi lengkap ada di dalam <details> yang bisa dibuka
+ * kalau kamu memang mau memeriksa hasil mentahnya. */
+function logAlat(n, alat, arg, ok, hasil, tunggu, diff) {
   const st = tunggu
     ? '<span class="st tunggu">menunggu izin</span>'
     : ok
       ? '<span class="st ok">ok</span>'
       : '<span class="st gagal">gagal</span>';
+
+  const satuBaris = String(hasil || "").replace(/\s+/g, " ").trim();
+  const ringkas = alat === "jalan"
+    ? (satuBaris.match(/exit \d+/) || [""])[0]
+    : /^\d+ baris|baris \d+/.test(satuBaris)
+      ? (satuBaris.match(/baris [\d–]+ dari \d+/) || [""])[0]
+      : satuBaris.slice(0, 42);
+
+  const el = document.createElement("details");
+  el.className = "ag-det";
+  /* hasil panjang atau ada diff → biarkan tertutup dulu; kalau pendek
+   * dan penting (mis. galat) langsung buka supaya tidak tersembunyi */
+  if (!ok) el.open = true;
   el.innerHTML =
-    '<div class="n">' + String(n).padStart(2, "0") + "</div>" +
+    "<summary>" + seq(n) +
+      '<span class="alat">' + esc(alat) + "</span>" +
+      '<span class="arg">' + argSingkat(arg) + "</span>" +
+      st +
+      '<span class="gist">' + esc(ringkas) + "</span>" +
+    "</summary>" +
     '<div class="isi">' +
-      '<div class="hd"><span class="alat">' + esc(alat) + "</span>" +
-        '<span class="arg">' + argSingkat(arg) + "</span>" + st + "</div>" +
-      (hasil ? "<pre>" + esc(String(hasil).slice(0, 2400)) + "</pre>" : "") +
+      /* kalau hasilnya pendek dan sudah tercermin di baris ringkas,
+       * jangan ulangi isi yang sama dua kali di layar */
+      (hasil && (String(hasil).length > 70 || diff) ? "<pre>" + esc(String(hasil).slice(0, 2400)) + "</pre>" : "") +
+      (diff ? '<div class="ag-diff">' + diff + "</div>" : "") +
     "</div>";
   agLog().appendChild(el);
   gulirAgent();
@@ -1555,13 +1762,64 @@ function gulirAgent() {
   if (page) page.scrollTop = page.scrollHeight;
 }
 
-function akhiriAgent(ringkasan, gagal) {
+function gambarRencana(langkah, selesai) {
+  const box = $("#agRencana");
+  if (!box) return;
+  if (!langkah || !langkah.length) { box.style.display = "none"; return; }
+  box.style.display = "block";
+  const done = new Set(selesai || []);
+  const kini = langkah.findIndex((_, i) => !done.has(i));
+  $("#agRencanaJml").textContent = done.size + "/" + langkah.length;
+  $("#agRencanaIsi").innerHTML = langkah
+    .map((t, i) => {
+      const k = done.has(i) ? "done" : i === kini ? "kini" : "";
+      return '<li class="' + k + '">' + esc(t) + "</li>";
+    })
+    .join("");
+}
+
+function akhiriAgent(ringkasan, gagal, bisaUndo) {
   const box = $("#agHasil");
   box.innerHTML =
     '<div class="ag-akhir' + (gagal ? " gagal" : "") + '">' +
       "<b>" + (gagal ? "berhenti" : "selesai") + "</b>" +
       '<div class="t">' + markdown(ringkasan || "(tanpa ringkasan)") + "</div>" +
+      (bisaUndo
+        ? '<button type="button" class="ag-undo" id="agUndo">' +
+            '<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>' +
+            "Batalkan semua perubahan" +
+          "</button>"
+        : "") +
     "</div>";
+
+  /* undo: satu klik, balikkan semua file ke isi sebelum agent menyentuhnya */
+  box.querySelector("#agUndo")?.addEventListener("click", async (e) => {
+    const tombol = e.currentTarget;
+    tombol.disabled = true;
+    tombol.textContent = "mengembalikan…";
+    try {
+      const r = await fetch("/api/agent/undo", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ sesi: A.sesi }),
+      });
+      const d = await r.json();
+      if (!r.ok) { toast(d.error || "gagal membatalkan"); tombol.disabled = false; tombol.textContent = "Batalkan semua perubahan"; return; }
+      const n = (d.dikembalikan?.length || 0) + (d.dihapus?.length || 0);
+      tombol.remove();
+      toast(n + " file dikembalikan");
+      const catatan = $(".ag-akhir .t");
+      if (catatan) catatan.insertAdjacentHTML("beforeend",
+        '<div style="margin-top:8px;font:11.5px/1.6 var(--mono);color:var(--ink-3)">' +
+        esc("dibatalkan · " + (d.dikembalikan || []).map((x) => x).join(", ") +
+            (d.dihapus?.length ? " · dihapus: " + d.dihapus.join(", ") : "")) + "</div>");
+    } catch {
+      toast("server tidak menjawab");
+      tombol.disabled = false;
+      tombol.textContent = "Batalkan semua perubahan";
+    }
+  });
+
   gulirAgent();
 }
 
@@ -1659,6 +1917,8 @@ async function jalankanTugas() {
   $("#agGo").classList.add("stop");
   $("#agLog").innerHTML = "";
   $("#agHasil").innerHTML = "";
+  gambarRencana([], []);
+  pikirAktif = null;
   $("#agIzinBox")?.remove();
   $("#agSisa").textContent = "menyiapkan…";
 
@@ -1721,13 +1981,38 @@ function tanganiEvent(ev) {
     $("#agSisa").textContent = "langkah " + ev.n + " dari " + ev.dari;
     return;
   }
+  /* Delta pertama untuk sebuah langkah dipakai untuk MEMBUKA wadah
+   * streaming. Sebelumnya wadah hanya dibuat oleh event "langkah",
+   * dan event itu bisa datang sesudah delta pertama — jadi teks
+   * pertama hilang dan tidak ada yang terlihat mengalir. */
+  if (ev.type === "delta") {
+    if (!pikirAktif || pikirAktif.n !== ev.n) mulaiPikir(ev.n);
+    alirDelta(ev.teks);
+    return;
+  }
   if (ev.type === "pikir") { logPikir(ev.n, ev.teks, ev.model); return; }
+  if (ev.type === "rencana") { gambarRencana(ev.langkah, ev.selesai); return; }
+  if (ev.type === "konteks") {
+    logAlat(0, "konteks", { path: ev.judul }, true, "isi file yang kamu sebut sudah dibacakan ke model");
+    return;
+  }
+  if (ev.type === "catatan") {
+    logAlat(A.langkah, "catatan", null, true, ev.teks);
+    return;
+  }
+  if (ev.type === "verifikasi") {
+    const gagal = (ev.hasil || []).filter((x) => !x.ok);
+    const teks = (ev.hasil || []).map((x) => (x.ok ? "✓ " : "✗ ") + x.path + " — " + x.pesan).join("\n");
+    logAlat(A.langkah, "verifikasi", null, gagal.length === 0, teks);
+    if (gagal.length) toast(gagal.length + " file masih bermasalah");
+    return;
+  }
   if (ev.type === "ulang") {
     logAlat(ev.n, "ulang", null, false, "model mengulang aksi yang sama — diingatkan untuk ganti cara");
     return;
   }
   if (ev.type === "alat") {
-    logAlat(ev.n, ev.alat, ev.argumen, ev.ok, ev.hasil);
+    logAlat(ev.n, ev.alat, ev.argumen, ev.ok, ev.hasil, false, ev.diff ? barisDiff(ev.diff) : "");
     if (!ev.ok && ev.alat === "ubah" && /DITOLAK/.test(ev.hasil || "")) toast("perubahan ditolak");
     return;
   }
@@ -1740,10 +2025,12 @@ function tanganiEvent(ev) {
     });
     return;
   }
-  if (ev.type === "selesai") { akhiriAgent(ev.ringkasan); return; }
+  if (ev.type === "selesai") { akhiriAgent(ev.ringkasan, false, Boolean(ev.bisaUndo)); return; }
   if (ev.type === "galat") { akhiriAgent(ev.pesan, true); return; }
   if (ev.type === "akhir") {
-    if (!document.querySelector(".ag-akhir") && !A.batal) akhiriAgent(ev.ringkasan, ev.status !== "selesai");
+    if (!document.querySelector(".ag-akhir") && !A.batal) {
+      akhiriAgent(ev.ringkasan, ev.status !== "selesai", Boolean(ev.bisaUndo));
+    }
     $("#agSisa").textContent = "selesai · " + (ev.langkah || 0) + " langkah";
     if (A.jalan) tutupSesi(null, false);
   }

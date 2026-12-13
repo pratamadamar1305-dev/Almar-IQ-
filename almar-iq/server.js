@@ -27,6 +27,7 @@ import { rateLimit } from "express-rate-limit";
 import helmet from "helmet";
 import OpenAI from "openai";
 import fs from "node:fs";
+import path from "node:path";
 import { spawn } from "node:child_process";
 import {
   PROVIDERS,
@@ -195,19 +196,47 @@ function setCooldown(model, ms, alasan) {
 /* ============================================================
  * 4. PANGGIL SATU MODEL
  * ============================================================ */
-async function callModel(model, messages, { maxTokens, temperature, timeoutMs = 45_000 }) {
+async function callModel(model, messages, { maxTokens, temperature, timeoutMs = 45_000, onDelta, signal } = {}) {
   const c = clientFor();
   const base = { model, messages, max_tokens: maxTokens };
   const full = { ...base, temperature };
+  const opsi = { timeout: timeoutMs, signal };
 
   const mulai = Date.now();
   let res;
+
+  /* Streaming hanya dipakai kalau ada yang mendengarkan (agent).
+   * Chat biasa tetap non-streaming supaya jalur yang sudah stabil
+   * tidak ikut berubah. */
+  if (onDelta) {
+    const alir = { ...full, stream: true };
+    if (signal?.aborted) throw new Error("dibatalkan");
+    const s = await c.chat.completions.create(alir, opsi);
+    let teks = "";
+    let namaModel = model;
+    for await (const pot of s) {
+      if (signal?.aborted) {
+        try { s.controller?.abort?.(); } catch {}
+        break;
+      }
+      const d = pot?.choices?.[0]?.delta?.content || "";
+      if (d) {
+        teks += d;
+        onDelta(d);
+      }
+      if (pot?.model) namaModel = pot.model;
+    }
+    const jadi = teks.trim();
+    if (!jadi) throw new Error("EMPTY_RESPONSE");
+    return { text: jadi, latencyMs: Date.now() - mulai, usage: null, model: namaModel };
+  }
+
   try {
-    res = await c.chat.completions.create(full, { timeout: timeoutMs });
+    res = await c.chat.completions.create(full, opsi);
   } catch (e) {
     // sebagian model menolak temperature → ulang dengan body minimal
     if (e?.status === 400) {
-      res = await c.chat.completions.create(base, { timeout: timeoutMs });
+      res = await c.chat.completions.create(base, opsi);
     } else {
       throw e;
     }
@@ -257,7 +286,7 @@ function detectPosition(text) {
  *    Semua model dari posisi → lalu posisi "pengganti" sebagai ekor.
  *    Urutan dipertahankan: gratis dulu, baru kredit.
  * ============================================================ */
-async function runChain({ messages, position, maxTokens, temperature, budgetMs = BUDGET_MS }) {
+async function runChain({ messages, position, maxTokens, temperature, budgetMs = BUDGET_MS, onDelta, signal }) {
   const dasar = position?.models?.length ? position.models : posisiByKey("kapten").models;
   const ekor = posisiByKey("pengganti").models;
 
@@ -295,12 +324,15 @@ async function runChain({ messages, position, maxTokens, temperature, budgetMs =
     }
 
     try {
+      if (signal?.aborted) throw new Error("dibatalkan");
       let out;
       try {
         out = await callModel(entry.model, messages, {
           maxTokens,
           temperature,
           timeoutMs: Math.max(4000, Math.min(30000, sisa() - 1200)),
+          onDelta,
+          signal,
         });
       } catch (e) {
         if (e?.status === 429 && sisa() > 6000) {
@@ -818,7 +850,12 @@ function idSesi() {
 /* Buang sesi yang sudah lama menganggur supaya tidak menumpuk. */
 setInterval(() => {
   const kini = Date.now();
-  for (const [id, s] of sesiAgent) if (kini - s.dibuat > SESI_TTL) sesiAgent.delete(id);
+  for (const [id, s] of sesiAgent) {
+    /* sesi yang sudah selesai TETAP disimpan supaya tombol "Batalkan
+     * semua perubahan" masih bisa dipakai setelah agent berhenti.
+     * Dulu sesi langsung dihapus, jadi undo selalu gagal. */
+    if (kini - (s.selesaiPada || s.dibuat) > SESI_TTL) sesiAgent.delete(id);
+  }
 }, 60_000).unref?.();
 
 app.get("/api/agent/info", (_req, res) => {
@@ -849,14 +886,16 @@ app.get("/api/agent/info", (_req, res) => {
 
 /* Panggil model untuk satu langkah agent — memakai rantai posisi "tangan"
  * supaya tetap jalan walau model pertama mati. */
-async function panggilAgent(messages, { maxTokens = 1400 } = {}) {
-  const posisi = posisiByKey("tangan") || posisiByKey("kapten");
+async function panggilAgent(messages, { maxTokens = 3000, onDelta, signal } = {}) {
+  const posisi = posisiByKey("tangan") || posisiByKey("otak") || posisiByKey("kapten");
   const hasil = await runChain({
     messages,
     position: posisi,
     maxTokens,
     temperature: 0.1,
-    budgetMs: Math.max(BUDGET_MS, 30_000),
+    budgetMs: Math.max(BUDGET_MS, 45_000),
+    onDelta,
+    signal,
   });
   return { text: hasil.answer, model: hasil.model, latencyMs: hasil.latencyMs };
 }
@@ -877,7 +916,7 @@ app.post("/api/agent", async (req, res) => {
   const maksLangkah = Math.min(Number(req.body?.maksLangkah) || 8, BATAS_AGENT.langkahMaks);
   const id = idSesi();
 
-  const sesi = { izin, dibuat: Date.now(), tunggu: null, hasilIzin: null };
+  const sesi = { izin, dibuat: Date.now(), tunggu: null, hasilIzin: null, snapshot: new Map() };
   sesiAgent.set(id, sesi);
 
   /* NDJSON: satu peristiwa per baris, jadi UI bisa menampilkan langkah
@@ -934,6 +973,14 @@ app.post("/api/agent", async (req, res) => {
   kirim({ type: "mulai", akar: AKAR_AGENT, izin, maksLangkah, tugas });
 
   try {
+    const kendali = new AbortController();
+    const signal = {
+      get aborted() { return !hidup || kendali.signal.aborted; },
+      addEventListener: (n, f, opt) => kendali.signal.addEventListener(n, f, opt),
+      removeEventListener: (n, f) => kendali.signal.removeEventListener(n, f),
+    };
+    req.on("close", () => kendali.abort());
+
     const hasil = await jalankanAgent({
       tugas,
       akar: AKAR_AGENT,
@@ -942,16 +989,78 @@ app.post("/api/agent", async (req, res) => {
       panggil: (m, o) => panggilAgent(m, o),
       kirim,
       tanyaIzin,
-      signal: { get aborted() { return !hidup; } },
+      signal,
     });
-    kirim({ type: "akhir", ...hasil });
+
+    /* Simpan isi file SEBELUM diubah, supaya /api/agent/undo bisa
+     * mengembalikan semuanya dalam satu klik. */
+    for (const [rel, isi] of hasil?.checkpointMap || []) sesi.snapshot.set(rel, isi);
+    sesi.berubah = hasil?.berubah || [];
+
+    /* checkpointMap berisi seluruh isi file lama — jangan pernah
+     * dikirim ke browser. Buang sebelum broadcast. */
+    const { checkpointMap, ...aman } = hasil || {};
+    kirim({ type: "akhir", ...aman, bisaUndo: sesi.snapshot.size > 0 });
   } catch (e) {
     console.error("[agent] gagal:", e?.message || e);
     kirim({ type: "galat", pesan: e?.message || String(e) });
   } finally {
-    sesiAgent.delete(id);
+    /* JANGAN dihapus: penyapu TTL yang membuangnya nanti. Tanpa ini,
+     * tombol Batalkan selalu menjawab "tidak ada perubahan". */
+    sesi.selesaiPada = Date.now();
     if (hidup) res.end();
   }
+});
+
+/* Undo: kembalikan semua file yang diubah agent pada sesi terakhir,
+ * atau hapus file yang dia baru buat. Tidak ada yang hilang diam-diam:
+ * file yang dikembalikan tetap bisa dilihat daftarnya. */
+app.post("/api/agent/undo", (req, res) => {
+  const id = String(req.body?.sesi || "");
+
+  /* sesi terakhir yang punya perubahan, kalau id tidak dikirim */
+  let sesi = id ? sesiAgent.get(id) : null;
+  if (!sesi || !sesi.snapshot?.size) {
+    /* ambil sesi terbaru yang masih menyimpan perubahan */
+    let terbaru = 0;
+    for (const [, s] of sesiAgent) {
+      if (!s.snapshot?.size) continue;
+      const t = s.selesaiPada || s.dibuat;
+      if (t > terbaru) { terbaru = t; sesi = s; }
+    }
+  }
+  if (!sesi || !sesi.snapshot?.size) {
+    return res.status(409).json({ error: "Tidak ada perubahan yang bisa dibatalkan." });
+  }
+
+  const kembali = [];
+  const dihapus = [];
+  const gagal = [];
+
+  for (const [rel, isiLama] of sesi.snapshot) {
+    try {
+      const penuh = path.resolve(AKAR_AGENT, rel);
+      const relCek = path.relative(AKAR_AGENT, penuh);
+      if (relCek.startsWith("..") || path.isAbsolute(relCek)) throw new Error("di luar folder kerja");
+      if (isiLama === null) {
+        if (fs.existsSync(penuh)) fs.unlinkSync(penuh);
+        dihapus.push(rel);
+      } else {
+        fs.mkdirSync(path.dirname(penuh), { recursive: true });
+        fs.writeFileSync(penuh, isiLama, "utf8");
+        kembali.push(rel);
+      }
+    } catch (e) {
+      gagal.push({ path: rel, error: e?.message || String(e) });
+    }
+  }
+
+  /* Simpan id sesi supaya bisa dibatalkan berulang kali kalau perlu,
+   * lalu kosongkan snapshot agar tidak balik lagi tanpa diminta. */
+  const cadangan = new Map(sesi.snapshot);
+  sesi.snapshot.clear();
+  sesi.undoTerakhir = cadangan;
+  res.json({ ok: true, sesi: id || null, dikembalikan: kembali, dihapus, gagal });
 });
 
 app.post("/api/agent/izin", (req, res) => {

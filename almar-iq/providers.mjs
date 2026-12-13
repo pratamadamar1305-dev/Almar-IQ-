@@ -363,7 +363,25 @@ export function providerConfig(env = process.env) {
  *                    posisi yang tidak cocok diisi model sisa supaya
  *                    tidak pernah kosong.
  */
+/* Memo: buildLineup dipanggil dari beberapa tempat (startup, /api/models,
+ * pastikanLineupSegar). Untuk katalog 400 model itu 14ms per panggilan —
+ * cukup untuk membuat UI terasa berat kalau diulang tiap request. */
+const memoLineup = new Map();
+const kunciMemo = (id, katalog, opsi) =>
+  id + "|" + (katalog ? katalog.length + ":" + katalog.join(",") : "-") + "|" +
+  (opsi.maks || "") + "|" + (opsi.skor && opsi.skor.size ? [...opsi.skor.entries()].join(";") : "-");
+
 export function buildLineup(id = PROVIDER_DEFAULT, katalog = null, opsi = {}) {
+  const kunci = kunciMemo(id, katalog, opsi);
+  const memo = memoLineup.get(kunci);
+  if (memo && Date.now() - memo.at < 60_000) return memo.hasil;
+  const hasil = buildLineupAsli(id, katalog, opsi);
+  if (memoLineup.size > 24) memoLineup.clear();
+  memoLineup.set(kunci, { at: Date.now(), hasil });
+  return hasil;
+}
+
+function buildLineupAsli(id = PROVIDER_DEFAULT, katalog = null, opsi = {}) {
   const daftar = MODELS[id] || MODELS[PROVIDER_DEFAULT];
 
   const statis = POSISI.map((pos) => ({
