@@ -259,20 +259,50 @@ export function pilihModel(posKey, katalog, { skor, maks = 6 } = {}) {
 
 /**
  * Lengkapi posisi yang katalognya tidak cocok sama sekali.
- * Jangan sampai satu posisi kosong — ambil model terbaik yang tersisa.
+ *
+ * Aturan: JANGAN ADA POSISI KOSONG selama katalog punya minimal satu model
+ * chat. Dulu fungsi ini hanya "meminjam" model yang belum terpakai, jadi:
+ *   - gateway berisi 1 model  → hanya 1 posisi terisi, sisanya kosong
+ *   - katalog berisi nama asing (di luar pola URUTAN) → Kapten mengambil
+ *     semuanya, 10 posisi lain kosong
+ * Sekarang: model yang sudah dipakai BOLEH dipakai ulang sebagai cadangan
+ * posisi kosong. Lebih baik satu model melayani beberapa posisi daripada
+ * posisi itu mati total saat dipanggil.
  */
-export function isiKekosongan(lineup, katalog, { maks = 5 } = {}) {
+export function isiKekosongan(lineup, katalog, { maks = 5, skor } = {}) {
   const dipakai = new Set(lineup.flatMap((p) => p.models.map((m) => m.model)));
-  const cadangan = katalog
-    .filter((id) => !BUKAN_MODEL.has(id) && !BUKAN_CHAT.test(id) && !dipakai.has(id))
-    .sort((a, b) => a.length - b.length || a.localeCompare(b)); // id pendek = biasanya ringan/umum
+  const semua = katalog.filter((id) => !BUKAN_MODEL.has(id) && !BUKAN_CHAT.test(id));
 
-  let i = 0;
+  const nilai = (id) => (skor && skor.get ? skor.get(id) || 0 : 0);
+  /* yang belum terpakai dulu; id pendek biasanya ringan/umum */
+  const urut = [...semua].sort(
+    (a, b) => nilai(b) - nilai(a) || a.length - b.length || a.localeCompare(b)
+  );
+  const sisa = urut.filter((id) => !dipakai.has(id));
+
+  let iSisa = 0;
   return lineup.map((p) => {
     if (p.models.length) return p;
     const ambil = [];
-    while (ambil.length < maks && i < cadangan.length) ambil.push(cadangan[i++]);
-    return { ...p, models: ambil.map((model) => ({ model, note: "cadangan otomatis" })) };
+
+    while (ambil.length < maks && iSisa < sisa.length) ambil.push(sisa[iSisa++]);
+
+    /* Pool habis → pakai ulang model terbaik. Ditandai di catatan supaya
+     * halaman Katalog jujur soal kenapa id yang sama muncul dua kali. */
+    if (ambil.length < maks) {
+      for (const id of urut) {
+        if (ambil.length >= maks) break;
+        if (!ambil.includes(id)) ambil.push(id);
+      }
+    }
+
+    return {
+      ...p,
+      models: ambil.map((model) => ({
+        model,
+        note: dipakai.has(model) || iSisa > sisa.length ? "dipakai ulang" : "cadangan otomatis",
+      })),
+    };
   });
 }
 
@@ -348,7 +378,7 @@ export function buildLineup(id = PROVIDER_DEFAULT, katalog = null, opsi = {}) {
     models: pilihModel(pos.key, katalog, opsi).map((model) => ({ model, note: "" })),
   }));
 
-  return isiKekosongan(dinamis, katalog);
+  return isiKekosongan(dinamis, katalog, { maks: opsi.maks || 5, skor: opsi.skor });
 }
 
 /** Slug yang pasti $0 (dipakai HANYA_MODEL_GRATIS).
