@@ -1,4 +1,4 @@
-# ALMAR IQ v6.1 — Verified AI
+# ALMAR IQ v6.2 — Verified AI + Agent lokal
 
 Asisten AI dengan **satu API key, satu gateway**.
 
@@ -36,6 +36,10 @@ npm start            →  http://localhost:3000
 |---|---|
 | `/` | **UI baru** — obrolan, pemilih 11 posisi, toggle Think/Detail/General/Coding |
 | `/models` | katalog model gateway + status lineup + panduan perbaikan |
+| `/agent` | halaman agent lokal (loop alat) |
+| `POST /api/agent` | jalankan tugas agent — balasan NDJSON per langkah |
+| `POST /api/agent/izin` | setujui/tolak satu aksi yang menunggu |
+| `GET /api/agent/info` | folder kerja, batas, daftar alat |
 | `/secure` | UI Lumina Nexus lama (2,2 MB, pakai CDN) — masih ada |
 | `/classic` | `index.html` polos versi lama |
 | `/allstar` | halaman ringkasan lineup |
@@ -51,6 +55,8 @@ npm start            →  http://localhost:3000
 - Halaman **Katalog model**: cari id, tandai model yang tidak ada / sedang cooldown, klik untuk menyalin id
 - Indikator proses menampilkan posisi aktif, detik berjalan, dan pesan saat antrean melambat
 - Tombol lompat ke pesan terbaru saat membaca riwayat panjang
+- Tab **Agent**: log langkah demi langkah (pikir → alat → hasil), kotak izin
+  untuk tiap perubahan, tombol hentikan yang selalu pulih
 
 Riwayat percakapan dan preferensi disimpan di `localStorage` perangkat, bukan di server.
 
@@ -164,7 +170,44 @@ sisi server, dan server sudah memblokir `/.env` lewat HTTP (`curl localhost:3000
 
 ---
 
-## 3. Endpoint
+## 3. Agent (baru di v6.2)
+
+Agent mengerjakan tugas di **folder nyata** — baca, cari, ubah file, jalankan
+perintah — lalu lanjut sendiri sampai selesai. Semua terjadi di mesinmu:
+
+```
+tanpa koneksi ke Notion / Dropbox / GitHub / layanan lain
+tanpa telemetri, tanpa CDN, tanpa API luar (selain gateway model)
+tidak menulis ke /tmp (Termux tidak punya /tmp)
+```
+
+Buka `http://localhost:3000/agent` atau klik **Agent** di rail.
+
+| Tingkat izin | Artinya |
+|---|---|
+| **Tanya dulu** (default) | setiap tulis file & perintah shell menunggu persetujuanmu |
+| **Langsung jalan** | perubahan dieksekusi tanpa bertanya — hanya kalau kamu sudah yakin |
+| **Baca saja** | tulis & perintah ditolak otomatis |
+
+Yang **tidak pernah** bisa dilakukan agent:
+
+- keluar dari folder kerja (path dikurung, `../` ditolak)
+- membaca `.env`, kunci privat, `.git`, `.ssh`, `.netrc` — **API key kamu tidak
+  pernah masuk ke konteks model**
+- perintah berbahaya (`rm -rf /`, `sudo`, `curl | sh`, fork bomb, `mkfs`) —
+  ditolak tanpa melihat izin
+
+Folder kerja default = folder tempat `node server.js` dijalankan. Mau menggarap
+folder lain:
+
+```bash
+AGENT_ROOT=~/proyek-lain npm start
+```
+
+Batas: 12 langkah · 200 KB per baca · 400 KB per tulis · 6.000 karakter keluaran
+perintah. Semua bisa dilihat lewat `GET /api/agent/info`.
+
+## 4. Endpoint
 
 | Endpoint | Fungsi |
 |---|---|
@@ -203,7 +246,7 @@ Respons: `{ answer, verified, source, meta: { provider, position, slot, model, g
 
 ---
 
-## 4. Mode hemat: model gratis saja
+## 5. Mode hemat: model gratis saja
 
 ```
 HANYA_MODEL_GRATIS=1
@@ -215,7 +258,7 @@ model sudah $0, jadi flag ini praktis tidak berpengaruh.
 
 ---
 
-## 5. Lineup (11 posisi)
+## 6. Lineup (11 posisi)
 
 | Posisi | Dipakai untuk |
 |---|---|
@@ -236,7 +279,7 @@ atau `curl localhost:3000/api/lineup`. Halaman ringkasan: `npm run lineup` → `
 
 ---
 
-## 6. Kalau bermasalah
+## 7. Kalau bermasalah
 
 | Gejala | Artinya |
 |---|---|
@@ -250,10 +293,15 @@ atau `curl localhost:3000/api/lineup`. Halaman ringkasan: `npm run lineup` → `
 
 ---
 
-## 7. Keamanan
+## 8. Keamanan
+
 
 1. Key hanya di `.env`. Tidak pernah di HTML, JS frontend, atau `localStorage`.
 2. `.gitignore` sudah memblokir `.env`, `.env.*`, `*.pem`, `*.key`, `node_modules/`.
 3. `/.env`, `/server.js`, `/package.json`, `/node_modules/*` diblokir di level HTTP (404).
 4. Kalau sebuah key pernah tampil di chat, screenshot, atau repo publik — anggap bocor:
    hapus di dashboard lalu buat yang baru.
+5. Agent tidak bisa membaca `.env`, `*.pem`, `*.key`, `.ssh/`, `.git/` — difilter di
+   `agent.mjs` sebelum menyentuh disk, bukan sesudah.
+6. Perintah shell dari agent ditolak kalau mengandung pola destruktif, dan selalu
+   berjalan dengan `cwd` = folder kerja (tidak bisa keluar lewat path).

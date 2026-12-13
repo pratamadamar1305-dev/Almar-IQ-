@@ -100,6 +100,15 @@ button{font:inherit;color:inherit}
 }
 .rail-action:hover{background:var(--surface-2);border-color:var(--ink-3)}
 .rail-action svg{width:15px;height:15px;flex:0 0 15px;stroke:var(--ink-2)}
+.rail-action[aria-pressed="true"]{
+  background:var(--accent-dim);border-color:color-mix(in srgb,var(--accent) 40%,var(--line));
+  color:var(--ink);
+}
+.rail-action[aria-pressed="true"] svg{stroke:var(--accent)}
+.rail-jit{
+  margin-left:auto;font:9px/1.6 var(--mono);letter-spacing:.08em;text-transform:uppercase;
+  color:var(--ink-3);border:1px solid var(--line);border-radius:3px;padding:0 4px;
+}
 
 .sec{
   font:10.5px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;
@@ -406,6 +415,136 @@ kbd{
 .row.taken{cursor:default;opacity:.55}
 .none{font:11.5px/1.6 var(--mono);color:var(--ink-3);padding:6px 8px}
 
+/* ════════════════════ halaman agent ════════════════════ */
+.ag{display:flex;flex-direction:column;gap:0}
+
+.ag-bar{
+  display:flex;align-items:center;gap:9px;flex-wrap:wrap;
+  border:1px solid var(--line);border-radius:var(--r-sm);
+  background:var(--surface);padding:9px 11px;margin-bottom:16px;
+  font:11px/1.5 var(--mono);color:var(--ink-2);
+}
+.ag-root{
+  flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  color:var(--ink);direction:rtl;text-align:left;
+}
+.ag-tag{
+  font:9.5px/1.7 var(--mono);letter-spacing:.06em;text-transform:uppercase;
+  border:1px solid var(--line);border-radius:3px;padding:0 5px;color:var(--ink-3);
+  flex:0 0 auto;
+}
+.ag-tag.aman{color:var(--ok);border-color:color-mix(in srgb,var(--ok) 38%,transparent)}
+.ag-tag.jinak{color:var(--warn);border-color:color-mix(in srgb,var(--warn) 38%,transparent)}
+
+.ag-opsi{display:flex;gap:6px;margin:0 0 14px;flex-wrap:wrap}
+.ag-opsi button{
+  border:1px solid var(--line);background:transparent;border-radius:999px;
+  padding:5px 11px;font:11px/1 var(--mono);color:var(--ink-3);cursor:pointer;transition:.13s;
+}
+.ag-opsi button:hover{color:var(--ink);border-color:var(--ink-3)}
+.ag-opsi button[aria-pressed="true"]{
+  color:var(--ink);border-color:var(--accent);
+  background:color-mix(in srgb,var(--accent) 12%,transparent);
+}
+
+.ag-tugas{
+  display:flex;flex-direction:column;gap:0;
+  border:1px solid var(--line);border-radius:var(--r-sm);background:var(--surface);
+  overflow:hidden;margin-bottom:18px;
+}
+.ag-tugas textarea{
+  border:0;outline:0;resize:none;background:transparent;color:var(--ink);
+  font:13.5px/1.6 var(--sans);padding:12px 13px;min-height:74px;max-height:220px;
+}
+.ag-tugas textarea::placeholder{color:var(--ink-3)}
+.ag-kirim{
+  display:flex;align-items:center;gap:9px;
+  border-top:1px solid var(--line-soft);padding:8px 10px;
+}
+.ag-kirim .sisa{flex:1;font:10.5px/1.5 var(--mono);color:var(--ink-3)}
+.ag-kirim button{
+  display:inline-flex;align-items:center;gap:7px;
+  border:1px solid var(--accent);border-radius:5px;
+  background:color-mix(in srgb,var(--accent) 16%,transparent);
+  color:var(--ink);padding:7px 13px;font:12px/1 var(--sans);font-weight:600;cursor:pointer;
+  transition:.13s;
+}
+.ag-kirim button:hover{background:color-mix(in srgb,var(--accent) 26%,transparent)}
+.ag-kirim button:disabled{opacity:.45;cursor:default}
+.ag-kirim button svg{width:13px;height:13px;stroke:currentColor}
+
+.ag-log{display:flex;flex-direction:column;gap:0}
+.ag-langkah{
+  display:grid;grid-template-columns:26px 1fr;gap:10px;
+  padding:9px 0;border-top:1px solid var(--line-soft);
+}
+.ag-langkah:first-child{border-top:0}
+.ag-langkah .n{
+  font:10px/2.1 var(--mono);color:var(--ink-3);text-align:right;
+}
+.ag-langkah .isi{min-width:0}
+.ag-langkah .hd{
+  display:flex;align-items:center;gap:7px;flex-wrap:wrap;
+  font:11px/1.6 var(--mono);color:var(--ink-2);margin-bottom:3px;
+}
+.ag-langkah .hd .alat{color:var(--accent);letter-spacing:.04em}
+.ag-langkah .hd .arg{
+  color:var(--ink-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  max-width:min(52ch,100%);
+}
+.ag-langkah .hd .st{font-size:9.5px;letter-spacing:.05em;border:1px solid;border-radius:3px;padding:0 5px}
+.st.ok{color:var(--ok);border-color:color-mix(in srgb,var(--ok) 38%,transparent)}
+.st.gagal{color:var(--err);border-color:color-mix(in srgb,var(--err) 38%,transparent)}
+.st.tunggu{color:var(--warn);border-color:color-mix(in srgb,var(--warn) 38%,transparent)}
+
+.ag-langkah pre{
+  margin:0;max-height:230px;overflow:auto;
+  font:11.5px/1.65 var(--mono);color:var(--ink-2);
+  background:var(--bg);border:1px solid var(--line-soft);border-radius:5px;
+  padding:8px 10px;white-space:pre-wrap;word-break:break-word;
+}
+.ag-langkah.pikir .teks{
+  font-size:13px;line-height:1.65;color:var(--ink-2);border-left:2px solid var(--line);
+  padding-left:10px;white-space:pre-wrap;
+}
+.ag-akhir{
+  border:1px solid var(--line);border-left:2px solid var(--ok);
+  border-radius:var(--r-sm);background:var(--surface);padding:12px 14px;margin-top:16px;
+}
+.ag-akhir b{display:block;font:10px/1.6 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3);margin-bottom:6px}
+.ag-akhir .t{font-size:14px;line-height:1.7;color:var(--ink)}
+.ag-akhir.gagal{border-left-color:var(--err)}
+
+.ag-izin{
+  position:sticky;bottom:0;z-index:5;
+  border:1px solid color-mix(in srgb,var(--accent) 45%,var(--line));
+  border-radius:var(--r-sm);
+  background:color-mix(in srgb,var(--accent) 8%,var(--surface));
+  padding:12px 14px;margin:16px 0 4px;
+  box-shadow:0 8px 24px -12px rgba(0,0,0,.5);
+}
+.ag-izin .q{font-size:13px;line-height:1.6;color:var(--ink);margin-bottom:8px}
+.ag-izin .q code{font:11.5px var(--mono);background:var(--bg);border:1px solid var(--line-soft);border-radius:4px;padding:1px 5px}
+.ag-izin pre{
+  margin:0 0 10px;max-height:190px;overflow:auto;
+  font:11.5px/1.65 var(--mono);color:var(--ink-2);
+  background:var(--bg);border:1px solid var(--line-soft);border-radius:5px;padding:8px 10px;
+  white-space:pre-wrap;word-break:break-word;
+}
+.ag-izin .aksi{display:flex;gap:7px;flex-wrap:wrap}
+.ag-izin .aksi button{
+  border-radius:5px;padding:6px 13px;font:12px/1 var(--sans);font-weight:600;cursor:pointer;
+  border:1px solid var(--line);background:transparent;color:var(--ink-2);transition:.13s;
+}
+.ag-izin .aksi .ya{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 20%,transparent);color:var(--ink)}
+.ag-izin .aksi button:hover{border-color:var(--ink-3);color:var(--ink)}
+.ag-kosong{
+  border:1px dashed var(--line);border-radius:var(--r-sm);
+  padding:18px;text-align:center;color:var(--ink-3);
+  font:11.5px/1.7 var(--mono);
+}
+.ag-kosong b{display:block;color:var(--ink-2);font:13px/1.6 var(--sans);margin-bottom:4px}
+
 /* ════════════════════ toast ════════════════════ */
 .toast{
   position:fixed;left:50%;bottom:26px;transform:translate(-50%,10px);
@@ -469,6 +608,15 @@ kbd{
       <button class="rail-action" id="newChat">
         <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
         Percakapan baru
+      </button>
+      <button class="rail-action" id="toChat" aria-pressed="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>
+        Percakapan
+      </button>
+      <button class="rail-action" id="toAgent" aria-pressed="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 8h8v8H8z"/><path d="M12 3v5M12 16v5M3 12h5M16 12h5"/></svg>
+        Agent
+        <span class="rail-jit">lokal</span>
       </button>
       <button class="rail-action" id="toModels">
         <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h9"/></svg>
@@ -558,6 +706,44 @@ kbd{
           </button>
         </div>
         <div id="modelsBody"></div>
+      </div>
+    </section>
+
+    <!-- tampilan agent -->
+    <section class="page" id="pageAgent" style="display:none">
+      <div class="page-in">
+        <h1>Agent</h1>
+        <p class="lead" id="agentLead">Memuat folder kerja…</p>
+
+        <div class="ag" id="agentApp">
+          <div class="ag-bar">
+            <span class="ag-tag aman">tanpa koneksi luar</span>
+            <span class="ag-root" id="agRoot" title="">—</span>
+            <span class="ag-tag" id="agFile">0 file</span>
+          </div>
+
+          <div class="ag-opsi" role="group" aria-label="Tingkat izin">
+            <button data-izin="ask" aria-pressed="true">Tanya dulu</button>
+            <button data-izin="auto" aria-pressed="false">Langsung jalan</button>
+            <button data-izin="baca" aria-pressed="false">Baca saja</button>
+          </div>
+
+          <div class="ag-tugas">
+            <label for="agTugas" class="aria">Tugas untuk agent</label>
+            <textarea id="agTugas" rows="3" placeholder="Contoh: cari kenapa halaman model menampilkan angka kosong, lalu perbaiki."></textarea>
+            <div class="ag-kirim">
+              <span class="sisa" id="agSisa">folder kerja akan diperiksa dulu</span>
+              <button id="agGo">
+                <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h13M12 5l7 7-7 7"/></svg>
+                <span id="agGoTeks">Jalankan</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="ag-log" id="agLog" aria-live="polite" aria-relevant="additions"></div>
+
+          <div id="agHasil"></div>
+        </div>
       </div>
     </section>
   </main>
@@ -1119,15 +1305,25 @@ $("#posList").addEventListener("click", (e) => {
 /* ══════════════════════════════════════════════════════════════
    10 · halaman model
    ══════════════════════════════════════════════════════════════ */
+function navAktif(id) {
+  ["#toChat", "#toAgent", "#toModels"].forEach((k) => {
+    const b = $(k);
+    if (b) b.setAttribute("aria-pressed", String(k === id));
+  });
+}
 function showChat() {
   $("#scroller").style.display = "block";
   composer.style.display = "block";
   $("#pageModels").style.display = "none";
+  $("#pageAgent").style.display = "none";
+  navAktif("#toChat");
 }
 function showModels() {
   $("#scroller").style.display = "none";
   composer.style.display = "none";
+  $("#pageAgent").style.display = "none";
   $("#pageModels").style.display = "block";
+  navAktif("#toModels");
   muatModels();
   drawer(false);
 }
@@ -1239,7 +1435,331 @@ $("#modelsBody").addEventListener("click", async (e) => {
 });
 
 /* ══════════════════════════════════════════════════════════════
-   11 · jalan
+   11 · agent — loop alat, semua di mesin sendiri
+   ══════════════════════════════════════════════════════════════ */
+const A = {
+  info: null,
+  izin: ambil("agIzin", "ask"),
+  jalan: false,
+  batal: false,
+  sesi: null,
+  langkah: 0,
+};
+
+function showAgent() {
+  $("#scroller").style.display = "none";
+  composer.style.display = "none";
+  $("#pageModels").style.display = "none";
+  $("#pageAgent").style.display = "block";
+  navAktif("#toAgent");
+  drawer(false);
+  if (!A.info) muatAgentInfo();
+  $("#agTugas")?.focus();
+}
+$("#toAgent").onclick = showAgent;
+$("#toChat").onclick = () => { drawer(false); showChat(); prompt.focus(); };
+
+$$("[data-izin]").forEach((b) => {
+  b.setAttribute("aria-pressed", String(b.dataset.izin === A.izin));
+  b.onclick = () => {
+    A.izin = b.dataset.izin;
+    simpan("agIzin", A.izin);
+    $$("[data-izin]").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+    const peta = {
+      ask: "setiap tulis file & perintah shell akan menunggu persetujuanmu",
+      auto: "⚠ perubahan langsung dijalankan tanpa bertanya — pakai kalau sudah yakin",
+      baca: "agent hanya boleh membaca; tulis & perintah ditolak otomatis",
+    };
+    $("#agSisa").textContent = peta[A.izin];
+  };
+});
+
+async function muatAgentInfo() {
+  try {
+    A.info = await (await fetch("/api/agent/info")).json();
+  } catch {
+    $("#agentLead").textContent = "Server tidak menjawab — cek npm start.";
+    return;
+  }
+  const i = A.info;
+  $("#agRoot").textContent = i.akar;
+  $("#agRoot").title = i.akar;
+  $("#agFile").textContent = i.file + " file";
+  $("#agentLead").innerHTML =
+    "Kerjakan tugas di folder nyata: baca, cari, ubah file, jalankan perintah. " +
+    "<b>" + i.file + "</b> file terlihat. Tidak ada koneksi ke layanan luar, dan " +
+    "<b>.env tidak pernah bisa dibaca</b> — key lu aman di luar jangkauan.";
+  const peta = {
+    ask: "setiap tulis file & perintah shell akan menunggu persetujuanmu",
+    auto: "⚠ perubahan langsung dijalankan tanpa bertanya — pakai kalau sudah yakin",
+    baca: "agent hanya boleh membaca; tulis & perintah ditolak otomatis",
+  };
+  $("#agSisa").textContent = peta[A.izin];
+}
+
+const agLog = () => $("#agLog");
+
+function elLangkah(n, kelas) {
+  const el = document.createElement("div");
+  el.className = "ag-langkah" + (kelas ? " " + kelas : "");
+  el.innerHTML =
+    '<div class="n">' + String(n).padStart(2, "0") + "</div>" +
+    '<div class="isi"></div>';
+  return el;
+}
+
+function argSingkat(a) {
+  if (!a) return "";
+  if (a.perintah) return esc(a.perintah);
+  if (a.pola) return "/" + esc(a.pola) + "/";
+  if (a.path) return esc(a.path);
+  return "";
+}
+
+function logPikir(n, teks, model) {
+  const el = elLangkah(n, "pikir");
+  const isi = el.querySelector(".isi");
+  /* tampilkan niatnya saja; blok aksi mentah tidak perlu dibaca manusia */
+  const tanpaBlok = String(teks).replace(/```[\s\S]*?```/g, "").trim();
+  const t = tanpaBlok || "(menyiapkan aksi)";
+  isi.innerHTML =
+    '<div class="hd"><span class="alat">pikir</span>' +
+      (model ? '<span class="arg">' + esc(model) + "</span>" : "") +
+    "</div>" +
+    '<div class="teks">' + esc(t.slice(0, 1200)) + "</div>";
+  agLog().appendChild(el);
+  gulirAgent();
+}
+
+function logAlat(n, alat, arg, ok, hasil, tunggu) {
+  const el = elLangkah(n, "alat");
+  const st = tunggu
+    ? '<span class="st tunggu">menunggu izin</span>'
+    : ok
+      ? '<span class="st ok">ok</span>'
+      : '<span class="st gagal">gagal</span>';
+  el.innerHTML =
+    '<div class="n">' + String(n).padStart(2, "0") + "</div>" +
+    '<div class="isi">' +
+      '<div class="hd"><span class="alat">' + esc(alat) + "</span>" +
+        '<span class="arg">' + argSingkat(arg) + "</span>" + st + "</div>" +
+      (hasil ? "<pre>" + esc(String(hasil).slice(0, 2400)) + "</pre>" : "") +
+    "</div>";
+  agLog().appendChild(el);
+  gulirAgent();
+  return el;
+}
+
+function gulirAgent() {
+  const page = $("#pageAgent");
+  if (page) page.scrollTop = page.scrollHeight;
+}
+
+function akhiriAgent(ringkasan, gagal) {
+  const box = $("#agHasil");
+  box.innerHTML =
+    '<div class="ag-akhir' + (gagal ? " gagal" : "") + '">' +
+      "<b>" + (gagal ? "berhenti" : "selesai") + "</b>" +
+      '<div class="t">' + markdown(ringkasan || "(tanpa ringkasan)") + "</div>" +
+    "</div>";
+  gulirAgent();
+}
+
+/* Kotak izin: satu-satunya jalan menuju tulis file / perintah shell. */
+function kotakIzin(idSesi, p, onJawab) {
+  const lamaKotak = $("#agIzinBox");
+  if (lamaKotak) lamaKotak.remove();
+
+  const box = document.createElement("div");
+  box.className = "ag-izin";
+  box.id = "agIzinBox";
+
+  let judul, detail = "";
+  if (p.jenis === "jalan") {
+    judul = "Agent mau menjalankan perintah di folder kerja:";
+    detail = '<pre>$ ' + esc(p.perintah) + "</pre>";
+  } else if (p.jenis === "tulis") {
+    judul = "Agent mau menulis file <code>" + esc(p.path) + "</code> (" +
+      (String(p.isi || "").length) + " byte):";
+    detail = "<pre>" + esc(String(p.isi || "").slice(0, 1200)) + "</pre>";
+  } else {
+    judul = "Agent mau mengubah <code>" + esc(p.path) + "</code>:";
+    detail = "<pre>- " + esc(String(p.cari || "").slice(0, 400)) +
+      "\n+ " + esc(String(p.ganti || "").slice(0, 400)) + "</pre>";
+  }
+
+  box.innerHTML =
+    '<div class="q">' + judul + "</div>" + detail +
+    '<div class="aksi">' +
+      '<button type="button" class="ya">Setujui</button>' +
+      '<button type="button" class="tidak">Tolak</button>' +
+    "</div>";
+
+  box.querySelector(".ya").onclick = () => { box.remove(); onJawab(true); };
+  box.querySelector(".tidak").onclick = () => { box.remove(); onJawab(false); };
+
+  $("#agHasil").before(box);
+  box.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  box.querySelector(".ya").focus();
+}
+
+async function jawabIzin(idSesi, setuju) {
+  try {
+    await fetch("/api/agent/izin", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ sesi: idSesi, setuju }),
+    });
+  } catch {
+    toast("gagal mengirim keputusan");
+  }
+}
+
+let agAbort = null;
+
+/* Satu pintu keluar untuk satu kali jalan. Dipanggil dari mana pun
+ * (selesai, gagal, dihentikan, atau stream yang menggantung) — aman
+ * dipanggil berkali-kali, yang pertama menang. */
+function tutupSesi(ringkasan, gagal) {
+  if (!A.jalan) return;
+  A.jalan = false;
+  A.batal = true;
+  try { agAbort?.abort(); } catch {}
+  agAbort = null;
+  $("#agGoTeks").textContent = "Jalankan";
+  $("#agGo").classList.remove("stop");
+  $("#agIzinBox")?.remove();
+  if (ringkasan !== null) akhiriAgent(ringkasan, gagal);
+  if (!$("#agSisa").textContent || $("#agSisa").textContent === "menyiapkan…") {
+    $("#agSisa").textContent = "berhenti · " + A.langkah + " langkah";
+  }
+}
+
+/* Hentikan: jangan bergantung pada pembacaan stream yang membatalkan
+ * dirinya sendiri. Kalau jaringan menggantung (HP kehilangan sinyal),
+ * janji reader.read() bisa tidak pernah selesai — jadi UI ditutup di
+ * sini, bukan menunggu keajaiban. */
+function hentikanTugas() {
+  if (!A.jalan) return;
+  A.batal = true;
+  try { agAbort?.abort(); } catch {}
+  setTimeout(() => { if (A.jalan) tutupSesi("Dihentikan.", true); }, 1200);
+}
+
+async function jalankanTugas() {
+  if (A.jalan) { hentikanTugas(); return; }
+
+  const tugas = $("#agTugas").value.trim();
+  if (!tugas) { $("#agTugas").focus(); return; }
+
+  A.jalan = true;
+  A.batal = false;
+  A.langkah = 0;
+  $("#agGoTeks").textContent = "Hentikan";
+  $("#agGo").classList.add("stop");
+  $("#agLog").innerHTML = "";
+  $("#agHasil").innerHTML = "";
+  $("#agIzinBox")?.remove();
+  $("#agSisa").textContent = "menyiapkan…";
+
+  agAbort = new AbortController();
+
+  try {
+    const res = await fetch("/api/agent", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ tugas, izin: A.izin }),
+      signal: agAbort.signal,
+    });
+
+    if (!res.ok) {
+      const d = await res.json().catch(() => ({}));
+      tutupSesi(d.error || "Server menolak (HTTP " + res.status + ")", true);
+      return;
+    }
+
+    const reader = res.body.getReader();
+    const dec = new TextDecoder();
+    let sisa = "";
+
+    while (true) {
+      if (A.batal) break;
+      const { value, done } = await reader.read();
+      if (done || A.batal) break;
+      sisa += dec.decode(value, { stream: true });
+      const baris = sisa.split("\n");
+      sisa = baris.pop() || "";
+      for (const b of baris) {
+        if (!b.trim()) continue;
+        let ev;
+        try { ev = JSON.parse(b); } catch { continue; }
+        tanganiEvent(ev);
+      }
+    }
+    if (sisa.trim()) {
+      try { tanganiEvent(JSON.parse(sisa)); } catch {}
+    }
+  } catch (e) {
+    const stop = A.batal || e?.name === "AbortError";
+    tutupSesi(stop ? "Dihentikan." : "Koneksi ke server terputus.", true);
+  } finally {
+    /* kalau loop selesai normal tapi sesi belum ditutup, tutup di sini */
+    if (A.jalan) tutupSesi(null, false);
+  }
+}
+
+function tanganiEvent(ev) {
+  if (A.batal && ev.type !== "akhir") return;
+  if (ev.sesi) A.sesi = ev.sesi;
+
+  if (ev.type === "mulai") {
+    $("#agSisa").textContent = "mulai · maks " + ev.maksLangkah + " langkah";
+    return;
+  }
+  if (ev.type === "langkah") {
+    A.langkah = ev.n;
+    $("#agSisa").textContent = "langkah " + ev.n + " dari " + ev.dari;
+    return;
+  }
+  if (ev.type === "pikir") { logPikir(ev.n, ev.teks, ev.model); return; }
+  if (ev.type === "ulang") {
+    logAlat(ev.n, "ulang", null, false, "model mengulang aksi yang sama — diingatkan untuk ganti cara");
+    return;
+  }
+  if (ev.type === "alat") {
+    logAlat(ev.n, ev.alat, ev.argumen, ev.ok, ev.hasil);
+    if (!ev.ok && ev.alat === "ubah" && /DITOLAK/.test(ev.hasil || "")) toast("perubahan ditolak");
+    return;
+  }
+  if (ev.type === "izin") {
+    const p = ev.permintaan || {};
+    $("#agSisa").textContent = "menunggu keputusanmu…";
+    kotakIzin(A.sesi, p, (setuju) => {
+      jawabIzin(A.sesi, setuju);
+      $("#agSisa").textContent = setuju ? "disetujui, lanjut…" : "ditolak, lanjut…";
+    });
+    return;
+  }
+  if (ev.type === "selesai") { akhiriAgent(ev.ringkasan); return; }
+  if (ev.type === "galat") { akhiriAgent(ev.pesan, true); return; }
+  if (ev.type === "akhir") {
+    if (!document.querySelector(".ag-akhir") && !A.batal) akhiriAgent(ev.ringkasan, ev.status !== "selesai");
+    $("#agSisa").textContent = "selesai · " + (ev.langkah || 0) + " langkah";
+    if (A.jalan) tutupSesi(null, false);
+  }
+}
+
+$("#agGo").onclick = jalankanTugas;
+$("#agTugas").addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); jalankanTugas(); }
+});
+$("#agTugas").addEventListener("input", (e) => {
+  e.target.style.height = "auto";
+  e.target.style.height = Math.min(e.target.scrollHeight, 220) + "px";
+});
+
+/* ══════════════════════════════════════════════════════════════
+   12 · jalan
    ══════════════════════════════════════════════════════════════ */
 (async function init() {
   renderThread();
@@ -1252,7 +1772,16 @@ $("#modelsBody").addEventListener("click", async (e) => {
   await muatHealth();
   await muatLineup();
   setInterval(muatHealth, 45_000);
-  if (!S.msgs.length) prompt.focus();
+
+  /* /agent langsung membuka tab Agent */
+  if (location.pathname === "/agent") showAgent();
+  addEventListener("hashchange", () => {
+    if (location.hash === "#agent") showAgent();
+    else if (location.hash === "#models") showModels();
+    else showChat();
+  });
+
+  if (!S.msgs.length && location.pathname !== "/agent") prompt.focus();
 })();
 </script>
 </body>

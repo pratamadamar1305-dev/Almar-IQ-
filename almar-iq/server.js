@@ -34,6 +34,7 @@ import {
   buildLineup,
   isModelGratis,
 } from "./providers.mjs";
+import { jalankanAgent, surveiProyek, BATAS as BATAS_AGENT } from "./agent.mjs";
 
 /* .env dibaca sebelum apa pun — lihat env.mjs */
 import { muatEnv } from "./env.mjs";
@@ -50,6 +51,13 @@ const MAX_OUTPUT_TOKENS = Number(process.env.MAX_OUTPUT_TOKENS || 1500);
 const DEFAULT_TEMPERATURE = Number(process.env.TEMPERATURE || 0.2);
 const BUDGET_MS = Number(process.env.SERVER_BUDGET_MS || 24000);
 const BUDGET_DETAIL_MS = Number(process.env.SERVER_BUDGET_DETAIL_MS || 27000);
+
+/* Folder kerja agent. Default: folder tempat server dijalankan (almar-iq).
+ * AGENT_ROOT=/home/lu/proyek bisa dipakai kalau mau menggarap folder lain.
+ * Agent TIDAK PERNAH bisa keluar dari folder ini. */
+const AKAR_AGENT = fs.existsSync(process.env.AGENT_ROOT || "")
+  ? fs.realpathSync(process.env.AGENT_ROOT)
+  : process.cwd();
 
 /* Kalau true: hanya model berbiaya $0 yang dipakai (tidak menyentuh kredit). */
 const HANYA_GRATIS = /^(1|true|yes)$/i.test(process.env.HANYA_MODEL_GRATIS || "");
@@ -468,7 +476,8 @@ app.get("/api/health", (_req, res) => {
   res.json({
     ok: true,
     apiConfigured: isConfigured(),
-    tools: ["chat", "calculate", "lineup"],
+    tools: ["chat", "calculate", "lineup", "agent"],
+    agent: { akar: AKAR_AGENT, izinDefault: "ask", langkahMaks: BATAS_AGENT.langkahMaks },
     version: "verified-4-single",
     provider: {
       id: PROVIDER.id,
@@ -787,6 +796,179 @@ app.post("/api/calculate", (req, res) => {
   }
 });
 
+/* ============================================================
+ * 9. AGENT — loop alat di mesin sendiri
+ *
+ * Alurnya:
+ *   POST /api/agent          → tugas masuk, server balas NDJSON per baris
+ *   POST /api/agent/izin     → kamu menyetujui/menolak satu aksi
+ *   GET  /api/agent/info     → folder kerja + batasnya (dipakai UI)
+ *
+ * Tidak ada koneksi luar: alatnya cuma file, cari, shell lokal.
+ * ============================================================ */
+
+/* Sesi aktif: id → { akar, izin, tunggu, tolak, dibuat } */
+const sesiAgent = new Map();
+const SESI_TTL = 10 * 60_000;
+
+function idSesi() {
+  return "ag_" + Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
+}
+
+/* Buang sesi yang sudah lama menganggur supaya tidak menumpuk. */
+setInterval(() => {
+  const kini = Date.now();
+  for (const [id, s] of sesiAgent) if (kini - s.dibuat > SESI_TTL) sesiAgent.delete(id);
+}, 60_000).unref?.();
+
+app.get("/api/agent/info", (_req, res) => {
+  let berkas = [];
+  try {
+    berkas = surveiProyek(AKAR_AGENT);
+  } catch {}
+  res.json({
+    akar: AKAR_AGENT,
+    file: berkas.length,
+    byte: berkas.reduce((n, f) => n + f.bytes, 0),
+    batas: {
+      langkah: BATAS_AGENT.langkahMaks,
+      bacaByte: BATAS_AGENT.isiFileMaks,
+      tulisByte: BATAS_AGENT.tulisMaks,
+      keluaranPerintah: BATAS_AGENT.keluaranMaks,
+    },
+    alat: ["baca", "cari", "daftar", "tulis", "ubah", "jalan", "selesai"],
+    /* jujur ke UI: apa yang TIDAK bisa dilakukan agent */
+    tidakBisa: [
+      "keluar dari folder kerja",
+      "membaca .env / kunci privat / .git",
+      "menyambung ke Notion, Dropbox, GitHub, dsb.",
+      "menulis ke /tmp",
+    ],
+  });
+});
+
+/* Panggil model untuk satu langkah agent — memakai rantai posisi "tangan"
+ * supaya tetap jalan walau model pertama mati. */
+async function panggilAgent(messages, { maxTokens = 1400 } = {}) {
+  const posisi = posisiByKey("tangan") || posisiByKey("kapten");
+  const hasil = await runChain({
+    messages,
+    position: posisi,
+    maxTokens,
+    temperature: 0.1,
+    budgetMs: Math.max(BUDGET_MS, 30_000),
+  });
+  return { text: hasil.answer, model: hasil.model, latencyMs: hasil.latencyMs };
+}
+
+app.post("/api/agent", async (req, res) => {
+  if (!isConfigured()) {
+    return res.status(503).json({
+      error: `Key ${PROVIDER.label} belum diisi — agent butuh model untuk berpikir.`,
+      env: PROVIDER.env,
+    });
+  }
+
+  const tugas = String(req.body?.tugas || "").trim();
+  if (!tugas) return res.status(400).json({ error: "Tugas kosong." });
+  if (tugas.length > 8000) return res.status(400).json({ error: "Tugas terlalu panjang (maks 8000 karakter)." });
+
+  const izin = ["auto", "ask", "baca"].includes(String(req.body?.izin)) ? String(req.body.izin) : "ask";
+  const maksLangkah = Math.min(Number(req.body?.maksLangkah) || 8, BATAS_AGENT.langkahMaks);
+  const id = idSesi();
+
+  const sesi = { izin, dibuat: Date.now(), tunggu: null, hasilIzin: null };
+  sesiAgent.set(id, sesi);
+
+  /* NDJSON: satu peristiwa per baris, jadi UI bisa menampilkan langkah
+   * demi langkah tanpa websocket. */
+  res.status(200);
+  res.setHeader("Content-Type", "application/x-ndjson; charset=utf-8");
+  res.setHeader("Cache-Control", "no-cache, no-transform");
+  res.setHeader("X-Accel-Buffering", "no");
+  res.setHeader("Connection", "keep-alive");
+  res.flushHeaders?.();
+
+  let hidup = true;
+  req.on("close", () => {
+    hidup = false;
+    /* pengguna menutup tab / menekan hentikan → batalkan sesi & izin */
+    if (sesi.tunggu) {
+      sesi.tunggu({ setuju: false, oleh: "klien", alasan: "koneksi ditutup" });
+      sesi.tunggu = null;
+    }
+  });
+
+  const kirim = (ev) => {
+    if (!hidup) return;
+    try {
+      res.write(JSON.stringify({ ...ev, sesi: id }) + "\n");
+    } catch {
+      hidup = false;
+    }
+  };
+
+  const tanyaIzin = (permintaan) =>
+    new Promise((resolve) => {
+      if (!hidup) return resolve({ setuju: false, oleh: "sistem", alasan: "koneksi tertutup" });
+      const penampung = {
+        id: Math.random().toString(36).slice(2, 8),
+        ...permintaan,
+      };
+      sesi.hasilIzin = null;
+      sesi.tunggu = (jawab) => {
+        sesi.tunggu = null;
+        sesi.hasilIzin = jawab;
+        resolve(jawab);
+      };
+      kirim({ type: "izin", permintaan: penampung });
+
+      /* jangan menggantung selamanya kalau pengguna meninggalkan halaman */
+      setTimeout(() => {
+        if (sesi.tunggu) {
+          sesi.tunggu({ setuju: false, oleh: "waktu", alasan: "tidak ada jawaban dalam 2 menit" });
+        }
+      }, BATAS_AGENT.izinTungguMs);
+    });
+
+  kirim({ type: "mulai", akar: AKAR_AGENT, izin, maksLangkah, tugas });
+
+  try {
+    const hasil = await jalankanAgent({
+      tugas,
+      akar: AKAR_AGENT,
+      izin,
+      maksLangkah,
+      panggil: (m, o) => panggilAgent(m, o),
+      kirim,
+      tanyaIzin,
+      signal: { get aborted() { return !hidup; } },
+    });
+    kirim({ type: "akhir", ...hasil });
+  } catch (e) {
+    console.error("[agent] gagal:", e?.message || e);
+    kirim({ type: "galat", pesan: e?.message || String(e) });
+  } finally {
+    sesiAgent.delete(id);
+    if (hidup) res.end();
+  }
+});
+
+app.post("/api/agent/izin", (req, res) => {
+  const id = String(req.body?.sesi || "");
+  const setuju = req.body?.setuju === true;
+  const sesi = sesiAgent.get(id);
+  if (!sesi || !sesi.tunggu) {
+    return res.status(409).json({ error: "Tidak ada permintaan izin yang menunggu." });
+  }
+  sesi.tunggu({
+    setuju,
+    oleh: "pengguna",
+    alasan: setuju ? "" : String(req.body?.alasan || "ditolak dari UI").slice(0, 200),
+  });
+  res.json({ ok: true, setuju });
+});
+
 /* Endpoint /api/* yang tidak dikenal → JSON, bukan HTML 404. */
 app.use("/api/", (_req, res) => res.status(404).json({ error: "Endpoint tidak ditemukan." }));
 
@@ -855,6 +1037,8 @@ app.get("/chat", kirimHalaman);
 /* /models dan /lineup dilayani halaman utama juga — UI membaca path */
 app.get("/models", kirimHalaman);
 app.get("/lineup", kirimHalaman);
+/* /agent memakai UI yang sama; tab Agent dibuka lewat hash. */
+app.get("/agent", kirimHalaman);
 
 /* Halaman lama tetap bisa dibuka, tidak ada yang hilang. */
 function kirimFile(nama) {
@@ -935,6 +1119,10 @@ app.listen(PORT, HOST, () => {
         `        Kalau mau ganti provider, set PROVIDER=freellmapi|openrouter|kilo|vercel`
   );
   if (HANYA_GRATIS) console.log("Mode: HANYA_MODEL_GRATIS=1 (tidak menyentuh kredit)");
+  console.log(
+    `Agent: aktif · folder kerja ${AKAR_AGENT} (izin default: tanya dulu)\n` +
+      `        ${surveiProyek(AKAR_AGENT).length} file terlihat · tidak ada akses ke .env`
+  );
   console.log("Berhenti: Ctrl+C");
   if (BUKA_BROWSER) bukaBrowser(lokal);
 });
